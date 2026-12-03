@@ -453,12 +453,11 @@
                 err.style.display = 'block'; return;
             }
 
-            // Validar que la fecha no sea posterior a hoy
-            const fechaSeleccionada = new Date(fec + "T00:00:00"); // <-- AÑADIENDO ESTO FORZAMOS LA HORA LOCAL
-            const hoy = new Date();
-            hoy.setHours(0, 0, 0, 0); // Ignorar horas para comparar solo el día
+            // Validar que la fecha no sea posterior a hoy usando fecha local YYYY-MM-DD
+            const ahoraLocal = new Date();
+            const hoyStr = `${ahoraLocal.getFullYear()}-${String(ahoraLocal.getMonth() + 1).padStart(2, '0')}-${String(ahoraLocal.getDate()).padStart(2, '0')}`;
 
-            if (fechaSeleccionada > hoy) {
+            if (fec > hoyStr) {
                 err.textContent = "No puedes registrar un gasto con una fecha posterior a la actual.";
                 err.style.display = 'block'; return;
             }
