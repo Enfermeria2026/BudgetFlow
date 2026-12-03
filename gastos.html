@@ -145,9 +145,10 @@
             max-height: 85vh; overflow-y: auto; box-sizing: border-box; text-align: left; display: flex; flex-direction: column; gap: 15px;
         }
         .modal-title { font-size: 18px; font-weight: bold; margin: 0; text-align: center; }
-        .field-wrapper { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+        .field-wrapper { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; min-width: 0; }
         label { font-size: 13px; font-weight: bold; color: var(--text-main); }
-        input { padding: 15px; border: 1px solid #D5D8DC; border-radius: 8px; font-size: 15px; outline: none; width: 100%; box-sizing: border-box; }
+        input { padding: 15px; border: 1px solid #D5D8DC; border-radius: 8px; font-size: 15px; outline: none; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; background-color: #FFFFFF; }
+        input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 51px; }
         
         .btn-row { display: flex; gap: 10px; margin-top: 20px; }
         .btn-cancel { flex: 1; padding: 15px; border: 2px solid var(--text-main); background: transparent; border-radius: 8px; font-weight: bold; cursor: pointer; color: var(--text-main); }
