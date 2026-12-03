@@ -618,11 +618,12 @@
                 return;
             }
 
-            if (checkNomina && importeBruto !== null && !isNaN(importeBruto)) {
+           if (checkNomina && importeBruto !== null && !isNaN(importeBruto)) {
                 const totalRetenciones = irpfEur + segSocial + otrasRet;
                 const diferenciaBrutoNeto = importeBruto - importeNeto;
-                if (Math.abs(totalRetenciones - diferenciaBrutoNeto) > 0.01) {
-                    err.textContent = `Las retenciones (${totalRetenciones.toFixed(2)}€) deben coincidir con la diferencia entre Bruto y Neto (${diferenciaBrutoNeto.toFixed(2)}€).`;
+
+                if (totalRetenciones - diferenciaBrutoNeto > 0.01) {
+                    err.textContent = `Error: Tus retenciones (${totalRetenciones.toFixed(2)}€) superan la diferencia entre el Bruto y el Neto (${diferenciaBrutoNeto.toFixed(2)}€). Revisa los importes.`;
                     err.style.display = 'block';
                     return;
                 }
