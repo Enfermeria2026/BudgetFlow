@@ -792,12 +792,16 @@
             // Filtramos el dinero que solo se mueve internamente (aportaciones a fondos/huchas)
             const gastosReales = todosGastos.filter(m => m.subtipo !== 'fondo' && m.subtipo !== 'hucha' && m.subtipo !== 'reubicacion');
 
-            // Agrupamos los gastos por el tipo que sean
+            /// Agrupamos los gastos por el tipo que sean
             let gCategorias = gastosReales.filter(m => m.categoriaId || m.subtipo === 'categoria' || m.subtipo === 'categoría');
             let gImprevistos = gastosReales.filter(m => m.subtipo === 'imprevisto');
             let gHuchas = gastosReales.filter(m => m.huchaId || m.subtipo === 'hucha_gasto_real' || m.subtipo === 'gasto_hucha');
             let gFondos = gastosReales.filter(m => m.fondoId || m.subtipo === 'fondo_gasto_real' || m.subtipo === 'gasto_fondo');
             let gOtros = gastosReales.filter(m => !gCategorias.includes(m) && !gImprevistos.includes(m) && !gHuchas.includes(m) && !gFondos.includes(m));
+
+            const totalImprevistos = gImprevistos.reduce((acc, item) => acc + (Number(item.importe) || 0), 0);
+            const uiImprevistos = document.getElementById('ui-imprevistos');
+            if (uiImprevistos) uiImprevistos.textContent = totalImprevistos.toFixed(2) + " €";
 
             // Función para generar cada bloque con su Total y sus conceptos detallados
             const generarBloque = (titulo, icono, arrayGastos) => {
