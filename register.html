@@ -32,7 +32,7 @@
         }
         .form-group { display: flex; flex-direction: column; gap: 15px; width: 100%; }
         
-        .field-wrapper { display: flex; flex-direction: column; gap: 5px; }
+        .field-wrapper { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
         .input-label { font-size: 14px; font-weight: bold; color: var(--text-main); }
         .asterisco { color: var(--color-retenidos); }
 
@@ -43,9 +43,14 @@
         }
         .eye-icon { width: 20px; height: 20px; stroke: #000000; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
-        input, select { 
-            width: 100%; padding: 15px; border: 1px solid #D5D8DC; border-radius: 8px; 
-            box-sizing: border-box; font-size: 16px; outline: none; font-family: inherit; 
+       input, select { 
+            width: 100%; max-width: 100%; min-width: 0; padding: 15px; border: 1px solid #D5D8DC; border-radius: 8px; 
+            box-sizing: border-box; font-size: 16px; outline: none; font-family: inherit; background-color: #FFFFFF;
+        }
+        input[type="date"] {
+            -webkit-appearance: none;
+            appearance: none;
+            min-height: 51px;
         }
         input:focus, select:focus { border-color: var(--color-disponibles); }
         
