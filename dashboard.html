@@ -529,11 +529,11 @@
                 return;
             }
 
-            if (checkNomina && importeBruto) {
+           if (checkNomina && importeBruto) {
                 const totalRetenciones = irpfEur + segSocial + otrasRet;
                 const diferenciaBrutoNeto = importeBruto - importeNeto;
 
-                if (totalRetenciones > diferenciaBrutoNeto) {
+                if (totalRetenciones - diferenciaBrutoNeto > 0.01) {
                     errDiv.textContent = `Error: Tus retenciones (${totalRetenciones.toFixed(2)}€) superan la diferencia entre el Bruto y el Neto (${diferenciaBrutoNeto.toFixed(2)}€). Revisa los importes.`;
                     errDiv.style.display = 'block';
                     return;
