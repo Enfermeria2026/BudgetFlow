@@ -76,7 +76,15 @@
         .divider { height: 1px; background: #E5E7E9; margin: 5px 0; }
 
         .btn-anual { background: var(--text-main); color: white; border: none; padding: 15px; border-radius: 12px; font-size: 15px; font-weight: bold; cursor: pointer; width: 100%; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
-
+        .btn-otro-mes { background: var(--color-disponibles); color: white; border: none; padding: 13px; border-radius: 12px; font-size: 14px; font-weight: bold; cursor: pointer; width: 100%; text-transform: uppercase; letter-spacing: 0.8px; box-shadow: 0 4px 10px rgba(39,174,96,0.25); }
+        .meses-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .mes-btn { padding: 12px 8px; border-radius: 10px; border: none; font-weight: bold; font-size: 13px; cursor: pointer; text-align: center; transition: 0.2s; }
+        .mes-btn.disponible { background: var(--color-disponibles); color: white; box-shadow: 0 2px 6px rgba(39,174,96,0.25); }
+        .mes-btn.bloqueado { background: #E5E7E9; color: #7F8C8D; cursor: not-allowed; opacity: 0.8; }
+        .temp-ing-item { background: #F8F9F9; border: 1px solid #E5E7E9; border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+        .field-group { display: flex; flex-direction: column; gap: 6px; }
+        .field-group label { font-size: 12px; font-weight: bold; color: var(--text-main); }
+        .field-group input, .field-group select { padding: 11px; border: 1px solid #D5D8DC; border-radius: 8px; font-size: 14px; width: 100%; box-sizing: border-box; background: #fff; }
         /* BARRA INFERIOR DE NAVEGACIÓN FIJA */
         .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; height: 70px; background-color: var(--nav-bg); box-shadow: 0 -2px 10px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; z-index: 100; }
         .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #7F8C8D; font-size: 11px; font-weight: bold; }
@@ -183,7 +191,8 @@
             <div class="summary-row sub"><span>Gastos de Fondos:</span> <b id="gas-fon">0.00€</b></div>
         </div>
 
-        <button class="btn-anual" onclick="abrirHistorialAnual()">Ver historial anual</button>
+       <button class="btn-anual" onclick="abrirHistorialAnual()">Ver historial anual</button>
+        <button class="btn-otro-mes" onclick="abrirSelectorMesPasado()">Añadir datos de otro mes</button>
 
     </main>
 
@@ -252,11 +261,104 @@
         </div>
     </div>
 
+   <!-- MODAL SELECTOR DE MESES DEL AÑO ACTUAL -->
+    <div class="modal-overlay" id="modal-selector-mes" style="z-index: 11000;">
+        <div class="modal-content" style="border-top: 5px solid var(--color-disponibles);">
+            <h3 class="modal-title">Añadir datos de otro mes (<span id="lbl-anio-meses"></span>)</h3>
+            <p style="font-size:13px; color:#555; margin:0; text-align:center;">
+                En <b style="color:var(--color-disponibles);">verde</b> los meses sin datos registrados (excepto el mes actual). En <b>gris</b> los meses ya registrados o no disponibles.
+            </p>
+            <div class="meses-grid" id="grid-meses-anio"></div>
+            <button class="btn-confirm" style="background:#BDC3C7; color:var(--text-main);" onclick="cerrarModal('modal-selector-mes')">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- MODAL INGRESOS DEL MES SELECCIONADO -->
+    <div class="modal-overlay" id="modal-ingresos-mes-pasado" style="z-index: 12000;">
+        <div class="modal-content" style="border-top: 5px solid var(--text-main);">
+            <h3 class="modal-title" id="titulo-mes-seleccionado">Mes</h3>
+            <p style="font-size:12px; color:#7F8C8D; margin:0; text-align:center;">
+                Añade uno o varios ingresos para este mes y pulsa confirmar para guardarlo en el historial.
+            </p>
+            <button class="btn-otro-mes" style="padding:11px; font-size:13px;" onclick="abrirFormIngresoMesPasado()">+ Añadir nuevo ingreso al mes seleccionado</button>
+            
+            <div id="lista-ingresos-temp" style="display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto;"></div>
+            
+            <p id="err-confirmar-mes" style="color:var(--color-retenidos); font-size:12px; font-weight:bold; display:none; text-align:center; margin:0;"></p>
+            <div style="display:flex; gap:10px; margin-top:5px;">
+                <button class="btn-confirm" style="margin-top:0; background:transparent; border:2px solid var(--text-main); color:var(--text-main);" onclick="cerrarModal('modal-ingresos-mes-pasado')">Cancelar</button>
+                <button class="btn-confirm" id="btn-confirmar-mes-pasado" style="margin-top:0; background:var(--color-disponibles);" onclick="confirmarYGuardarMesPasado()">Confirmar y finalizar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FORMULARIO AÑADIR INGRESO (MES PASADO) -->
+    <div class="modal-overlay" id="modal-form-ingreso-pasado" style="z-index: 13000;">
+        <div class="modal-content" style="border-top: 5px solid var(--color-disponibles);">
+            <h3 class="modal-title" style="color:var(--color-disponibles);">Añadir Ingreso</h3>
+            
+            <div class="field-group">
+                <label>Tipo de ingreso <span style="color:var(--color-retenidos)">*</span></label>
+                <select id="mp-tipo">
+                    <option value="">Selecciona una opción...</option>
+                    <option value="Nómina de trabajo">Nómina de trabajo</option>
+                    <option value="Ingreso puntual">Ingreso puntual</option>
+                    <option value="Ingreso autónomo">Ingreso autónomo</option>
+                </select>
+            </div>
+
+            <div class="field-group">
+                <label>Concepto <span style="color:var(--color-retenidos)">*</span></label>
+                <input type="text" id="mp-concepto" placeholder="Ej: Nómina Enero">
+            </div>
+
+            <div class="field-group">
+                <label>Importe neto <span style="color:var(--color-retenidos)">*</span></label>
+                <input type="number" id="mp-importe" placeholder="0.00" min="0.01" step="0.01">
+            </div>
+
+            <div class="field-group">
+                <label>Importe bruto (Opcional)</label>
+                <input type="number" id="mp-bruto" placeholder="0.00" min="0.01" step="0.01">
+            </div>
+
+            <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:bold; cursor:pointer; margin-top:4px;">
+                <input type="checkbox" id="mp-check-nomina" style="width:18px; height:18px;" onchange="document.getElementById('mp-bloque-nomina').style.display = this.checked ? 'flex' : 'none';">
+                Rellenar conceptos de nómina
+            </label>
+
+            <div id="mp-bloque-nomina" style="display:none; flex-direction:column; gap:10px; padding:12px; background:#F8F9F9; border-radius:8px; border:1px solid #E5E7E9;">
+                <div class="field-group">
+                    <label>% IRPF aplicado</label>
+                    <input type="number" id="mp-irpf-pct" placeholder="Ej: 15" step="0.01">
+                </div>
+                <div class="field-group">
+                    <label>IRPF retenido</label>
+                    <input type="number" id="mp-irpf-eur" placeholder="0.00" step="0.01">
+                </div>
+                <div class="field-group">
+                    <label>Retenciones Seg. Social (Desempleo, Formación, etc.)</label>
+                    <input type="number" id="mp-seg-social" placeholder="0.00" step="0.01">
+                </div>
+                <div class="field-group">
+                    <label>Otras retenciones</label>
+                    <input type="number" id="mp-otras-ret" placeholder="0.00" step="0.01">
+                </div>
+            </div>
+
+            <p id="err-mp-ingreso" style="color:var(--color-retenidos); font-size:12px; font-weight:bold; display:none; text-align:center; margin:0;"></p>
+            <div style="display:flex; gap:10px; margin-top:5px;">
+                <button class="btn-confirm" style="margin-top:0; background:transparent; border:2px solid var(--text-main); color:var(--text-main);" onclick="cerrarModal('modal-form-ingreso-pasado')">Cancelar</button>
+                <button class="btn-confirm" style="margin-top:0; background:var(--color-disponibles);" onclick="agregarIngresoTemporal()">Añadir</button>
+            </div>
+        </div>
+    </div>
+
     <!-- SCRIPTS -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
-        import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+       import { getFirestore, collection, getDocs, doc, setDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
         const firebaseConfig = { apiKey: "AIzaSyB-mVOFawjgVqHaiLO7TjY5JMaaWDjEof0", authDomain: "budgetflow-a1f80.firebaseapp.com", projectId: "budgetflow-a1f80", storageBucket: "budgetflow-a1f80.firebasestorage.app", messagingSenderId: "29395070663", appId: "1:29395070663:web:16e9db163af21b44e718e2", measurementId: "G-L7TQ65BLBH" };
         const app = initializeApp(firebaseConfig); const auth = getAuth(app); const db = getFirestore(app);
@@ -437,6 +539,189 @@
             });
             container.innerHTML = html;
         }
+
+        let mesSeleccionadoIdx = null;
+        let ingresosTemporalesMes = [];
+
+        window.abrirSelectorMesPasado = function() {
+            document.getElementById('lbl-anio-meses').textContent = anioActual;
+            const grid = document.getElementById('grid-meses-anio');
+            grid.innerHTML = "";
+
+            const mesesRegistradosAnio = new Set(
+                historialMesesDb
+                    .filter(m => m.anio === anioActual)
+                    .map(m => Number(m.mes))
+            );
+
+            for (let i = 0; i < 12; i++) {
+                const btn = document.createElement('button');
+                btn.textContent = mesesLargos[i];
+                const yaTieneDatos = mesesRegistradosAnio.has(i);
+                const esMesActual = (i === mesActual);
+
+                if (yaTieneDatos || esMesActual) {
+                    btn.className = "mes-btn bloqueado";
+                    btn.disabled = true;
+                } else {
+                    btn.className = "mes-btn disponible";
+                    btn.onclick = () => seleccionarMesPasado(i);
+                }
+                grid.appendChild(btn);
+            }
+
+            abrirModal('modal-selector-mes');
+        };
+
+        window.seleccionarMesPasado = function(indiceMes) {
+            mesSeleccionadoIdx = indiceMes;
+            ingresosTemporalesMes = [];
+            document.getElementById('titulo-mes-seleccionado').textContent = `${mesesLargos[indiceMes]} ${anioActual}`;
+            document.getElementById('err-confirmar-mes').style.display = 'none';
+            renderizarListaTemporal();
+            abrirModal('modal-ingresos-mes-pasado');
+        };
+
+        window.abrirFormIngresoMesPasado = function() {
+            document.getElementById('mp-tipo').value = "";
+            document.getElementById('mp-concepto').value = "";
+            document.getElementById('mp-importe').value = "";
+            document.getElementById('mp-bruto').value = "";
+            document.getElementById('mp-check-nomina').checked = false;
+            document.getElementById('mp-bloque-nomina').style.display = 'none';
+            document.getElementById('mp-irpf-pct').value = "";
+            document.getElementById('mp-irpf-eur').value = "";
+            document.getElementById('mp-seg-social').value = "";
+            document.getElementById('mp-otras-ret').value = "";
+            document.getElementById('err-mp-ingreso').style.display = 'none';
+            abrirModal('modal-form-ingreso-pasado');
+        };
+
+        window.agregarIngresoTemporal = function() {
+            const tipo = document.getElementById('mp-tipo').value;
+            const concepto = document.getElementById('mp-concepto').value.trim();
+            const importeNeto = parseFloat(document.getElementById('mp-importe').value);
+            const brutoRaw = document.getElementById('mp-bruto').value;
+            const importeBruto = brutoRaw !== "" ? parseFloat(brutoRaw) : null;
+            const checkNomina = document.getElementById('mp-check-nomina').checked;
+
+            const irpfPct = checkNomina ? (parseFloat(document.getElementById('mp-irpf-pct').value) || 0) : 0;
+            const irpfEur = checkNomina ? (parseFloat(document.getElementById('mp-irpf-eur').value) || 0) : 0;
+            const segSocial = checkNomina ? (parseFloat(document.getElementById('mp-seg-social').value) || 0) : 0;
+            const otrasRet = checkNomina ? (parseFloat(document.getElementById('mp-otras-ret').value) || 0) : 0;
+
+            const err = document.getElementById('err-mp-ingreso');
+
+            if (!tipo || !concepto || isNaN(importeNeto) || importeNeto <= 0) {
+                err.textContent = "Por favor, rellena todos los campos obligatorios (*).";
+                err.style.display = 'block';
+                return;
+            }
+
+            if (checkNomina && importeBruto !== null && !isNaN(importeBruto)) {
+                const totalRetenciones = irpfEur + segSocial + otrasRet;
+                const diferenciaBrutoNeto = importeBruto - importeNeto;
+                if (Math.abs(totalRetenciones - diferenciaBrutoNeto) > 0.01) {
+                    err.textContent = `Las retenciones (${totalRetenciones.toFixed(2)}€) deben coincidir con la diferencia entre Bruto y Neto (${diferenciaBrutoNeto.toFixed(2)}€).`;
+                    err.style.display = 'block';
+                    return;
+                }
+            }
+
+            ingresosTemporalesMes.push({
+                tipo,
+                concepto,
+                importeNeto,
+                importeBruto,
+                irpfEur,
+                segSocial,
+                otrasRet
+            });
+
+            renderizarListaTemporal();
+            cerrarModal('modal-form-ingreso-pasado');
+        };
+
+        function renderizarListaTemporal() {
+            const cont = document.getElementById('lista-ingresos-temp');
+            if (ingresosTemporalesMes.length === 0) {
+                cont.innerHTML = "<div style='text-align:center; color:#7F8C8D; font-size:12px; padding:12px;'>Aún no has añadido ingresos a este mes.</div>";
+                return;
+            }
+
+            cont.innerHTML = ingresosTemporalesMes.map((item, idx) => `
+                <div class="temp-ing-item">
+                    <div>
+                        <b>${item.concepto}</b> <span style="color:#7F8C8D; font-size:11px;">(${item.tipo})</span><br>
+                        <span style="color:var(--color-disponibles); font-weight:bold;">Neto: ${item.importeNeto.toFixed(2)}€</span>
+                        ${item.importeBruto !== null ? `<span style="color:#555; font-size:11px;"> | Bruto: ${item.importeBruto.toFixed(2)}€</span>` : ''}
+                    </div>
+                    <button onclick="eliminarIngresoTemporal(${idx})" style="background:none; border:none; color:var(--color-retenidos); font-weight:bold; font-size:16px; cursor:pointer;">×</button>
+                </div>
+            `).join('');
+        }
+
+        window.eliminarIngresoTemporal = function(idx) {
+            ingresosTemporalesMes.splice(idx, 1);
+            renderizarListaTemporal();
+        };
+
+        window.confirmarYGuardarMesPasado = async function() {
+            const err = document.getElementById('err-confirmar-mes');
+            const btn = document.getElementById('btn-confirmar-mes-pasado');
+
+            if (ingresosTemporalesMes.length === 0) {
+                err.textContent = "Añade al menos un ingreso antes de confirmar.";
+                err.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Guardando...";
+            err.style.display = 'none';
+
+            let ingresoNetoTotal = 0;
+            let ingresoNominaNeto = 0;
+            let ingresoNominaBruto = 0;
+            let retencionIRPF = 0;
+            let retencionSS = 0;
+            let otrasRetenciones = 0;
+
+            ingresosTemporalesMes.forEach(item => {
+                ingresoNetoTotal += item.importeNeto;
+                if (item.tipo === "Nómina de trabajo" || item.tipo === "Ingreso autónomo") {
+                    ingresoNominaNeto += item.importeNeto;
+                    ingresoNominaBruto += (item.importeBruto !== null && !isNaN(item.importeBruto)) ? item.importeBruto : item.importeNeto;
+                    retencionIRPF += item.irpfEur;
+                    retencionSS += item.segSocial;
+                    otrasRetenciones += item.otrasRet;
+                }
+            });
+
+            const idMes = `mes_${anioActual}_${mesSeleccionadoIdx}`;
+            const payloadMes = {
+                mes: mesSeleccionadoIdx,
+                anio: anioActual,
+                ingresoNetoTotal,
+                ingresoNominaNeto,
+                ingresoNominaBruto,
+                retencionIRPF,
+                retencionSS,
+                otrasRetenciones,
+                gastoTotal: 0
+            };
+
+            try {
+                await setDoc(doc(db, "usuarios", uidActual, "historial_mensual", idMes), payloadMes);
+                window.location.reload();
+            } catch (e) {
+                console.error("Error guardando mes anterior:", e);
+                err.textContent = "Error al guardar los datos del mes.";
+                err.style.display = 'block';
+                btn.disabled = false;
+                btn.textContent = "Confirmar y finalizar";
+            }
+        };
     </script>
 </body>
 </html>
