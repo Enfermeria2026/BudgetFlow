@@ -87,7 +87,18 @@
         .info-icon-wrapper { margin-bottom: 2px; }
         .fin-title { font-size: 12px; font-weight: bold; text-align: center; line-height: 1.3; }
         .info-icon { background: #E5E7E9; color: #555; border-radius: 50%; width: 18px; height: 18px; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-weight: bold; }
-        .fin-amount { font-size: 18px; font-weight: bold; }
+        .fin-amount { font-size: 18px; font-weight: bold; transition: filter 0.2s ease, opacity 0.2s ease; }
+        body.modo-discreto .fin-amount,
+        body.modo-discreto #ui-ingresos-mes,
+        body.modo-discreto #ui-gastos-mes,
+        body.modo-discreto .mini-amounts-row > span:first-child {
+            filter: blur(6px);
+            user-select: none;
+            cursor: pointer;
+        }
+        body.modo-discreto .revelado-temporal {
+            filter: none !important;
+        }
 
         /* BOTONES DE ACCIÓN PRINCIPALES */
         .action-buttons-row { width: 100%; max-width: 500px; display: flex; gap: 15px; box-sizing: border-box; }
@@ -645,6 +656,7 @@
                 document.getElementById('ui-totales').textContent = (data.fondosTotales || 0).toFixed(2) + " €";
                 document.getElementById('ui-disponibles').textContent = (data.fondosDisponibles || 0).toFixed(2) + " €";
                 document.getElementById('ui-retenidos').textContent = (data.fondosRetenidos || 0).toFixed(2) + " €";
+                document.body.classList.toggle('modo-discreto', data.preferencias?.modoDiscreto === true);
             }
 
             // 2. Esperamos a que bajen los movimientos también
@@ -842,6 +854,15 @@
             if (divIng) divIng.innerHTML = htmlIngresos;
             if (divGas) divGas.innerHTML = htmlGastos;
         };
+
+        // Permite tocar cualquier importe difuminado para verlo momentáneamente
+        document.addEventListener('click', (e) => {
+            if (!document.body.classList.contains('modo-discreto')) return;
+            const objetivo = e.target.closest('.fin-amount, #ui-ingresos-mes, #ui-gastos-mes, .mini-amounts-row > span:first-child');
+            if (objetivo) {
+                objetivo.classList.toggle('revelado-temporal');
+            }
+        });
     </script>
 </body>
 </html>
