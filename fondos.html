@@ -997,7 +997,7 @@
         window.abrirAddDinero = function(id) {
             fondoSeleccionado = colFondos.find(x => x.id === id);
             document.getElementById('info-add-fon').textContent = `En fondo: ${fondoSeleccionado.nombre}`;
-            document.getElementById('add-concepto').value=""; document.getElementById('add-importe').value="";
+            document.getElementById('add-importe').value = "";
             abrirModal('modal-add-dinero');
         };
 
