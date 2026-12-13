@@ -157,6 +157,9 @@
         .libro-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; max-height: 300px; overflow-y: auto; padding: 10px 5px; }
         .libro-item { width: 45px; height: 45px; border-radius: 10px; border: 2px solid #E5E7E9; display: flex; align-items: center; justify-content: center; font-size: 24px; background: #fff; }
         .libro-item.locked { filter: grayscale(100%); opacity: 0.3; background: #f4f4f4; }
+        .icono-img { width: 32px; height: 32px; object-fit: contain; display: block; margin: 0 auto; }
+        .libro-item .icono-img { width: 26px; height: 26px; }
+        .gacha-item-reveal .icono-img { width: 80px; height: 80px; }
         .coupon-list { display: flex; flex-direction: column; gap: 10px; }
         .coupon-card { display: flex; justify-content: space-between; align-items: center; background: #F9F9F9; border: 1px solid #E5E7E9; border-left: 4px solid var(--color-disponibles); padding: 12px; border-radius: 8px; }
         .coupon-card.used { border-left-color: #BDC3C7; opacity: 0.6; }
@@ -349,12 +352,29 @@
             Básicos: [ { id: "verde", hex: "#58D68D" }, { id: "azul", hex: "#5DADE2" }, { id: "amarillo", hex: "#F4D03F" }, { id: "rojo", hex: "#E74C3C" }, { id: "naranja", hex: "#EB984E" } ],
             Otros: [ { id: "gris", hex: "#7F8C8D" }, { id: "granate", hex: "#800020" }, { id: "coral", hex: "#FF6F61" }, { id: "frambuesa", hex: "#C71585" }, { id: "dorado", hex: "#D4AC0D" }, { id: "melon", hex: "#FFB347" }, { id: "calabaza", hex: "#D35400" }, { id: "oro", hex: "#FFD700" }, { id: "limon", hex: "#CCFF00" }, { id: "crema", hex: "#FFFDD0" }, { id: "esmeralda", hex: "#2ECC71" }, { id: "verde_botella", hex: "#006600" }, { id: "oliva", hex: "#808000" }, { id: "menta", hex: "#AAF0D1" }, { id: "turquesa", hex: "#40E0D0" }, { id: "pistacho", hex: "#93C572" }, { id: "azul_marino", hex: "#000080" }, { id: "celeste", hex: "#B0E0E6" }, { id: "violeta", hex: "#8A2BE2" }, { id: "purpura", hex: "#6A0DAD" }, { id: "morado", hex: "#4B0082" }, { id: "lila", hex: "#C8A2C8" }, { id: "rosa", hex: "#FFC0CB" }, { id: "magenta", hex: "#FF00FF" }, { id: "salmon", hex: "#FA8072" }, { id: "marron", hex: "#8B4513" }, { id: "beige", hex: "#F5F5DC" }, { id: "cafe", hex: "#6F4E37" }, { id: "chocolate", hex: "#D2691E" }, { id: "caoba", hex: "#C04000" } ]
         };
+       const MAPA_ICONOS_MARCA = {
+            "icon:chatgpt": { src: "chatgpt.png", alt: "ChatGPT" },
+            "icon:gemini": { src: "gemini.png", alt: "Gemini" },
+            "icon:spotify": { src: "spotify.png", alt: "Spotify" },
+            "icon:netflix": { src: "netflix.png", alt: "Netflix" },
+            "icon:amazon": { src: "amazon.png", alt: "Amazon" },
+            "icon:movistar": { src: "movistar.png", alt: "Movistar" }
+        };
+
+        function renderizarIcono(valor, claseExtra = "") {
+            if (typeof valor === "string" && MAPA_ICONOS_MARCA[valor]) {
+                const info = MAPA_ICONOS_MARCA[valor];
+                return `<img src="${info.src}" alt="${info.alt}" class="icono-img ${claseExtra}" onerror="this.style.display='none'">`;
+            }
+            return `<span>${valor || ""}</span>`;
+        }
+
         const CATALOGO_ICONOS = {
             Básicos: [ "🏠", "🚗", "🛒", "💼", "🧳" ],
             Comunes: [ "🐶", "🐱", "🌸", "☀️", "⭐", "🍼", "⚽", "💅", "✂️", "👄", "⏰", "💧", "💡", "🔒", "🔑", "⛺", "🪵", "🪑", "👕", "👖", "🐚", "📦", "🎲" ],
-            Raros: [ "🐰", "🐎", "🎂", "🍔", "🥳", "📞", "❤️", "💊", "✉️", "📌", "👁️", "📢", "📺", "🛏️", "🧥", "👟", "👠", "🎤", "🎨", "🍿", "🎳", "🎸" ],
+            Raros: [ "🐰", "🐎", "🎂", "🍔", "🥳", "📞", "❤️", "💊", "✉️", "📌", "👁️", "📢", "📺", "🛏️", "🧥", "👟", "👠", "🎤", "🎨", "🍿", "🎳", "🎸", "⛽", "💃" ],
             Épicos: [ "🏆", "🎮", "🎹", "🚲", "🚆", "💻", "💍", "📅", "📖", "📍", "📶", "🎵", "👓", "🦷", "🧾" ],
-            Legendarios: [ "✈️", "🍷", "🚢", "🏖️", "🎓", "⚖️", "🎬", "🏋️", "🎧", "📻", "🌊", "🚀" ]
+            Legendarios: [ "✈️", "🍷", "🚢", "🏖️", "🎓", "⚖️", "🎬", "🏋️", "🎧", "📻", "🌊", "🚀", "💪", "icon:chatgpt", "icon:gemini", "icon:spotify", "icon:netflix", "icon:amazon", "icon:movistar" ]
         };
         
         const PRECIOS = { Comunes: 50, Raros: 80, Épicos: 120, Legendarios: 200, Colores: 75 };
@@ -496,7 +516,7 @@
             // B2 & B3: Ofertas o Gemas
             [ofs.oferta1, ofs.oferta2].forEach((of, idx) => {
                 let isG = of.tipo === 'gema';
-                let iconHtml = isG ? '💎' : (of.tipo === 'icono' ? of.id : '');
+                let iconHtml = isG ? '💎' : (of.tipo === 'icono' ? renderizarIcono(of.id) : '');
                 let bgHtml = isG ? '#F4F6F9' : (of.tipo === 'color' ? of.id : '#F4F6F9');
                 
                 html += `
@@ -705,7 +725,7 @@
                 for(let i=1; i<gachaResults.length; i++) {
                     let r = gachaResults[i];
                     if(r.type==='monedas') { totMon+=r.val; sumHtml += `<div>🪙 +${r.val}</div>`; }
-                    else if(r.type==='icono') { nIcos.push(r.val); sumHtml += `<div>⭐ ${r.val}</div>`; }
+                    else if(r.type==='icono') { nIcos.push(r.val); sumHtml += `<div style="display:flex;align-items:center;justify-content:center;gap:8px;">⭐ ${renderizarIcono(r.val)}</div>`; }
                     else if(r.type==='cupon') { nCup = r.val; sumHtml += `<div style="color:var(--color-gemas); font-size:16px;">🎟️ Cupón: ${r.val}</div>`; }
                     else { nCols.push(r.val); sumHtml += `<div>🎨 <span style="display:inline-block;width:15px;height:15px;background:${r.val};border-radius:50%;vertical-align:middle;"></span></div>`; }
                 }
@@ -740,7 +760,7 @@
                 let it = gachaResults[gachaState-1];
                 item.style.animation = 'none'; void item.offsetWidth; item.style.animation = 'popIn 0.5s';
                 if(it.type === 'monedas') { item.textContent = '🪙'; txt.textContent = `+${it.val} Monedas`; item.style.background = 'transparent'; item.style.width='auto'; item.style.height='auto'; }
-                else if(it.type === 'icono') { item.textContent = it.val; txt.textContent = "¡Nuevo Icono!"; item.style.background = 'transparent'; item.style.width='auto'; item.style.height='auto'; }
+                else if(it.type === 'icono') { item.innerHTML = renderizarIcono(it.val); txt.textContent = "¡Nuevo Icono!"; item.style.background = 'transparent'; item.style.width='auto'; item.style.height='auto'; }
                 else if(it.type === 'cupon') { item.textContent = '🎟️'; txt.textContent = "¡CUPÓN DESCUENTO!"; item.style.background = 'transparent'; item.style.width='auto'; item.style.height='auto'; txt.style.color = 'var(--color-gemas)'; }
                 else { item.textContent = ''; item.style.background = it.val; item.style.width='80px'; item.style.height='80px'; item.style.borderRadius='50%'; item.style.margin = "0 auto"; txt.textContent = "¡Nuevo Color!"; }
             }
@@ -803,7 +823,7 @@
                             let isSel = carrito.some(c => c.id === it.id);
                             html += `
                             <div class="cat-item ${isSel ? 'selected' : ''}" onclick="toggleCarrito('${it.id}', '${it.tipo}', ${it.precio})">
-                                <div style="font-size:30px; margin:5px 0;">${it.id}</div>
+                                <div style="font-size:30px; margin:5px 0; display:flex; align-items:center; justify-content:center; height:36px;">${renderizarIcono(it.id)}</div>
                             </div>`;
                         });
                     }
@@ -854,7 +874,7 @@
             let html = ""; let subtotal = 0;
             carrito.forEach(c => {
                 subtotal += c.precio;
-                let name = c.tipo === 'icono' ? `Icono ${c.id}` : `Color <span style="display:inline-block;width:10px;height:10px;background:${c.id};border-radius:50%;"></span>`;
+                let name = c.tipo === 'icono' ? `<span style="display:inline-flex;align-items:center;gap:6px;">Icono ${renderizarIcono(c.id)}</span>` : `Color <span style="display:inline-block;width:10px;height:10px;background:${c.id};border-radius:50%;"></span>`;
                 html += `<div class="invoice-item"><span>${name}</span> <b>${c.precio} 🪙</b></div>`;
             });
             document.getElementById('invoice-items').innerHTML = html;
@@ -938,7 +958,7 @@
         function renderizarLibro() {
             let hI = "";
             let todosIconos = [...CATALOGO_ICONOS.Básicos, ...CATALOGO_ICONOS.Comunes, ...CATALOGO_ICONOS.Raros, ...CATALOGO_ICONOS.Épicos, ...CATALOGO_ICONOS.Legendarios];
-            todosIconos.forEach(ic => { let u = misIconos.includes(ic); hI += `<div class="libro-item ${u?'':'locked'}">${ic}</div>`; });
+            todosIconos.forEach(ic => { let u = misIconos.includes(ic); hI += `<div class="libro-item ${u?'':'locked'}">${renderizarIcono(ic)}</div>`; });
             document.getElementById('libro-iconos').innerHTML = hI;
 
             let hC = "";
