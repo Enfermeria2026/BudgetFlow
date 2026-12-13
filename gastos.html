@@ -158,6 +158,7 @@
         .breakdown-list { text-align: left; font-size: 13px; color: #555; background: #F9F9F9; padding: 10px; border-radius: 8px; border: 1px solid #eee; margin-top: 10px; }
         .breakdown-item { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed #ddd; }
         .breakdown-item:last-child { border-bottom: none; }
+        .icono-marca-img { width: 15px; height: 15px; object-fit: contain; display: inline-block; vertical-align: middle; }
     </style>
 </head>
 <body>
@@ -304,7 +305,25 @@
         import { getFirestore, doc, getDoc, collection, getDocs, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
         const firebaseConfig = { apiKey: "AIzaSyB-mVOFawjgVqHaiLO7TjY5JMaaWDjEof0", authDomain: "budgetflow-a1f80.firebaseapp.com", projectId: "budgetflow-a1f80", storageBucket: "budgetflow-a1f80.firebasestorage.app", messagingSenderId: "29395070663", appId: "1:29395070663:web:16e9db163af21b44e718e2", measurementId: "G-L7TQ65BLBH" };
-        const app = initializeApp(firebaseConfig); const auth = getAuth(app); const db = getFirestore(app);
+        const app = initializeApp(firebaseConfig); const auth = getAuth(app); 
+        const db = getFirestore(app);
+
+        const MAPA_ICONOS_MARCA = {
+            "icon:chatgpt": { src: "chatgpt.png", alt: "ChatGPT" },
+            "icon:gemini": { src: "gemini.png", alt: "Gemini" },
+            "icon:spotify": { src: "spotify.png", alt: "Spotify" },
+            "icon:netflix": { src: "netflix.png", alt: "Netflix" },
+            "icon:amazon": { src: "amazon.png", alt: "Amazon" },
+            "icon:movistar": { src: "movistar.png", alt: "Movistar" }
+        };
+
+        function renderizarIcono(valor, claseExtra = "") {
+            if (typeof valor === "string" && MAPA_ICONOS_MARCA[valor]) {
+                const info = MAPA_ICONOS_MARCA[valor];
+                return `<img src="${info.src}" alt="${info.alt}" class="icono-marca-img ${claseExtra}" onerror="this.style.display='none'">`;
+            }
+            return `<span>${valor || ""}</span>`;
+        }
 
         // FECHA HEADER
         const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -363,13 +382,13 @@
                 let gastC = Number(c.gastado) || 0;
                 let maxC = Number(c.presupuestoMaximo) || 0;
                 let remanenteC = Math.max(0, maxC - gastC);
-                html += `<div class="breakdown-item"><span>${c.icono} ${c.nombre}</span> <b>${remanenteC.toFixed(2)}€</b></div>`;
+                html += `<div class="breakdown-item"><span style="display:inline-flex;align-items:center;gap:6px;">${renderizarIcono(c.icono)} ${c.nombre}</span> <b>${remanenteC.toFixed(2)}€</b></div>`;
                 total += remanenteC;
             });
             if(huchs.length > 0) html += `<div style="font-weight:bold; margin-top:10px; color:var(--text-main);">Huchas:</div>`;
-            huchs.forEach(h => { html += `<div class="breakdown-item"><span>${h.icono} ${h.nombre}</span> <b>${h.guardado.toFixed(2)}€</b></div>`; total += h.guardado; });
+            huchs.forEach(h => { html += `<div class="breakdown-item"><span style="display:inline-flex;align-items:center;gap:6px;">${renderizarIcono(h.icono)} ${h.nombre}</span> <b>${h.guardado.toFixed(2)}€</b></div>`; total += h.guardado; });
             if(fonds.length > 0) html += `<div style="font-weight:bold; margin-top:10px; color:var(--text-main);">Fondos:</div>`;
-            fonds.forEach(f => { html += `<div class="breakdown-item"><span>${f.icono} ${f.nombre}</span> <b>${f.guardado.toFixed(2)}€</b></div>`; total += f.guardado; });
+            fonds.forEach(f => { html += `<div class="breakdown-item"><span style="display:inline-flex;align-items:center;gap:6px;">${renderizarIcono(f.icono)} ${f.nombre}</span> <b>${f.guardado.toFixed(2)}€</b></div>`; total += f.guardado; });
             if (total === 0) html = "<div style='text-align:center; padding:10px;'>No hay fondos retenidos actualmente.</div>";
             div.innerHTML = html;
         }
