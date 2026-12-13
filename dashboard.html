@@ -99,6 +99,9 @@
         body.modo-discreto .revelado-temporal {
             filter: none !important;
         }
+        .icono-marca-img { width: 20px; height: 20px; object-fit: contain; display: block; }
+        .mini-icon .icono-marca-img { width: 18px; height: 18px; }
+        .breakdown-item .icono-marca-img { width: 15px; height: 15px; display: inline-block; vertical-align: middle; }
 
         /* BOTONES DE ACCIÓN PRINCIPALES */
         .action-buttons-row { width: 100%; max-width: 500px; display: flex; gap: 15px; box-sizing: border-box; }
@@ -466,7 +469,24 @@
         };
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
-        const db = getFirestore(app);
+       const db = getFirestore(app);
+
+        const MAPA_ICONOS_MARCA = {
+            "icon:chatgpt": { src: "chatgpt.png", alt: "ChatGPT" },
+            "icon:gemini": { src: "gemini.png", alt: "Gemini" },
+            "icon:spotify": { src: "spotify.png", alt: "Spotify" },
+            "icon:netflix": { src: "netflix.png", alt: "Netflix" },
+            "icon:amazon": { src: "amazon.png", alt: "Amazon" },
+            "icon:movistar": { src: "movistar.png", alt: "Movistar" }
+        };
+
+        function renderizarIcono(valor, claseExtra = "") {
+            if (typeof valor === "string" && MAPA_ICONOS_MARCA[valor]) {
+                const info = MAPA_ICONOS_MARCA[valor];
+                return `<img src="${info.src}" alt="${info.alt}" class="icono-marca-img ${claseExtra}" onerror="this.style.display='none'">`;
+            }
+            return `<span>${valor || ""}</span>`;
+        }
 
         // FECHA HEADER (Ej: Nov 2026)
         const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -728,7 +748,7 @@
             return `
                 <div class="mini-card">
                     <div class="mini-card-top">
-                        <div class="mini-icon" style="background-color:${item.color}20; color:${item.color};">${item.icono}</div>
+                        <div class="mini-icon" style="background-color:${item.color}20; color:${item.color};">${renderizarIcono(item.icono)}</div>
                         <div class="mini-title">${item.nombre}</div>
                     </div>
                     ${progressHtml}
@@ -746,27 +766,27 @@
             let html = "";
             let total = 0;
 
-            if(categorias.length > 0) html += `<div style="font-weight:bold; margin-top:5px; color:var(--text-main);">Presupuestos:</div>`;
+           if(categorias.length > 0) html += `<div style="font-weight:bold; margin-top:5px; color:var(--text-main);">Presupuestos:</div>`;
             categorias.forEach(c => {
                 let gastC = Number(c.gastado) || 0;
                 let maxC = Number(c.presupuestoMaximo) || 0;
                 let remanenteC = Math.max(0, maxC - gastC); // Lo que realmente queda por gastar
 
-                html += `<div class="breakdown-item"><span>${c.icono} ${c.nombre}</span> <b>${remanenteC.toFixed(2)}€</b></div>`;
+                html += `<div class="breakdown-item"><span style="display:inline-flex;align-items:center;gap:6px;">${renderizarIcono(c.icono)} ${c.nombre}</span> <b>${remanenteC.toFixed(2)}€</b></div>`;
                 total += remanenteC;
             });
             
             if(huchas.length > 0) html += `<div style="font-weight:bold; margin-top:10px; color:var(--text-main);">Huchas:</div>`;
             huchas.forEach(h => { 
                 let guardadoH = Number(h.guardado) || 0;
-                html += `<div class="breakdown-item"><span>${h.icono} ${h.nombre}</span> <b>${guardadoH.toFixed(2)}€</b></div>`; 
+                html += `<div class="breakdown-item"><span style="display:inline-flex;align-items:center;gap:6px;">${renderizarIcono(h.icono)} ${h.nombre}</span> <b>${guardadoH.toFixed(2)}€</b></div>`; 
                 total += guardadoH; 
             });
             
             if(fondos.length > 0) html += `<div style="font-weight:bold; margin-top:10px; color:var(--text-main);">Fondos:</div>`;
             fondos.forEach(f => { 
                 let guardadoF = Number(f.guardado) || 0;
-                html += `<div class="breakdown-item"><span>${f.icono} ${f.nombre}</span> <b>${guardadoF.toFixed(2)}€</b></div>`; 
+                html += `<div class="breakdown-item"><span style="display:inline-flex;align-items:center;gap:6px;">${renderizarIcono(f.icono)} ${f.nombre}</span> <b>${guardadoF.toFixed(2)}€</b></div>`; 
                 total += guardadoF; 
             });
 
