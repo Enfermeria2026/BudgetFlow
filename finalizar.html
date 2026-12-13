@@ -93,8 +93,11 @@
         .modal-opt-item.locked { filter: grayscale(100%); opacity: 0.35; cursor: not-allowed; }
 
         .acordeon-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: bold; text-transform: uppercase; color: var(--text-main); background: #F4F6F9; padding: 12px 15px; border-radius: 8px; cursor: pointer; margin-top: 10px; border: 1px solid #E5E7E9; }
-        .acordeon-content { display: none; padding: 5px; }
+       .acordeon-content { display: none; padding: 5px; }
         .acordeon-content.open { display: block; }
+        .icono-marca-img { width: 22px; height: 22px; object-fit: contain; display: block; }
+        .item-icon .icono-marca-img { width: 22px; height: 22px; }
+        .inline-opt-btn .icono-marca-img, .modal-opt-item .icono-marca-img { width: 20px; height: 20px; }
 
         /* PANTALLA BIENVENIDA / TRANSICIÓN */
         #welcome-screen { position: fixed; top:0; left:0; width:100%; height:100%; background:var(--text-main); color:white; z-index:50000; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:20px; box-sizing:border-box; }
@@ -390,7 +393,25 @@
         import { getFirestore, collection, getDocs, doc, getDoc, updateDoc, writeBatch, addDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
         const firebaseConfig = { apiKey: "AIzaSyB-mVOFawjgVqHaiLO7TjY5JMaaWDjEof0", authDomain: "budgetflow-a1f80.firebaseapp.com", projectId: "budgetflow-a1f80", storageBucket: "budgetflow-a1f80.firebasestorage.app", messagingSenderId: "29395070663", appId: "1:29395070663:web:16e9db163af21b44e718e2", measurementId: "G-L7TQ65BLBH" };
-        const app = initializeApp(firebaseConfig); const auth = getAuth(app); const db = getFirestore(app);
+        const app = initializeApp(firebaseConfig); const auth = getAuth(app); 
+        const db = getFirestore(app);
+
+        const MAPA_ICONOS_MARCA = {
+            "icon:chatgpt": { src: "chatgpt.png", alt: "ChatGPT" },
+            "icon:gemini": { src: "gemini.png", alt: "Gemini" },
+            "icon:spotify": { src: "spotify.png", alt: "Spotify" },
+            "icon:netflix": { src: "netflix.png", alt: "Netflix" },
+            "icon:amazon": { src: "amazon.png", alt: "Amazon" },
+            "icon:movistar": { src: "movistar.png", alt: "Movistar" }
+        };
+
+        function renderizarIcono(valor, claseExtra = "") {
+            if (typeof valor === "string" && MAPA_ICONOS_MARCA[valor]) {
+                const info = MAPA_ICONOS_MARCA[valor];
+                return `<img src="${info.src}" alt="${info.alt}" class="icono-marca-img ${claseExtra}" onerror="this.style.display='none'">`;
+            }
+            return `<span>${valor || ""}</span>`;
+        }
 
         let uidActual = null; let datosUsuario = null;
         let movimientos = []; 
@@ -407,9 +428,9 @@
         const CATALOGO_ICONOS = {
             Básicos: [ { emoji: "🏠" }, { emoji: "🚗" }, { emoji: "🛒" }, { emoji: "💼" }, { emoji: "🧳" } ],
             Comunes: [ { emoji: "🐶" }, { emoji: "🐱" }, { emoji: "🌸" }, { emoji: "☀️" }, { emoji: "⭐" }, { emoji: "🍼" }, { emoji: "⚽" }, { emoji: "💅" }, { emoji: "✂️" }, { emoji: "👄" }, { emoji: "⏰" }, { emoji: "💧" }, { emoji: "💡" }, { emoji: "🔒" }, { emoji: "🔑" }, { emoji: "⛺" }, { emoji: "🪵" }, { emoji: "🪑" }, { emoji: "👕" }, { emoji: "👖" }, { emoji: "🐚" }, { emoji: "📦" }, { emoji: "🎲" } ],
-            Raros: [ { emoji: "🐰" }, { emoji: "🐎" }, { emoji: "🎂" }, { emoji: "🍔" }, { emoji: "🥳" }, { emoji: "📞" }, { emoji: "❤️" }, { emoji: "💊" }, { emoji: "✉️" }, { emoji: "📌" }, { emoji: "👁️" }, { emoji: "📢" }, { emoji: "📺" }, { emoji: "🛏️" }, { emoji: "🧥" }, { emoji: "👟" }, { emoji: "👠" }, { emoji: "🎤" }, { emoji: "🎨" }, { emoji: "🍿" }, { emoji: "🎳" }, { emoji: "🎸" } ],
+            Raros: [ { emoji: "🐰" }, { emoji: "🐎" }, { emoji: "🎂" }, { emoji: "🍔" }, { emoji: "🥳" }, { emoji: "📞" }, { emoji: "❤️" }, { emoji: "💊" }, { emoji: "✉️" }, { emoji: "📌" }, { emoji: "👁️" }, { emoji: "📢" }, { emoji: "📺" }, { emoji: "🛏️" }, { emoji: "🧥" }, { emoji: "👟" }, { emoji: "👠" }, { emoji: "🎤" }, { emoji: "🎨" }, { emoji: "🍿" }, { emoji: "🎳" }, { emoji: "🎸" }, { emoji: "⛽" }, { emoji: "💃" } ],
             Épicos: [ { emoji: "🏆" }, { emoji: "🎮" }, { emoji: "🎹" }, { emoji: "🚲" }, { emoji: "🚆" }, { emoji: "💻" }, { emoji: "💍" }, { emoji: "📅" }, { emoji: "📖" }, { emoji: "📍" }, { emoji: "📶" }, { emoji: "🎵" }, { emoji: "👓" }, { emoji: "🦷" }, { emoji: "🧾" } ],
-            Legendarios: [ { emoji: "✈️" }, { emoji: "🍷" }, { emoji: "🚢" }, { emoji: "🏖️" }, { emoji: "🎓" }, { emoji: "⚖️" }, { emoji: "🎬" }, { emoji: "🏋️" }, { emoji: "🎧" }, { emoji: "📻" }, { emoji: "🌊" }, { emoji: "🚀" } ]
+            Legendarios: [ { emoji: "✈️" }, { emoji: "🍷" }, { emoji: "🚢" }, { emoji: "🏖️" }, { emoji: "🎓" }, { emoji: "⚖️" }, { emoji: "🎬" }, { emoji: "🏋️" }, { emoji: "🎧" }, { emoji: "📻" }, { emoji: "🌊" }, { emoji: "🚀" }, { emoji: "💪" }, { emoji: "icon:chatgpt" }, { emoji: "icon:gemini" }, { emoji: "icon:spotify" }, { emoji: "icon:netflix" }, { emoji: "icon:amazon" }, { emoji: "icon:movistar" } ]
         };
 
         // Estado en memoria del asistente
@@ -490,7 +511,7 @@
                     let vItem = tipo === 'iconos' ? i.emoji : i.hex;
                     if (tipo === 'iconos') {
                         let okA = isL ? `mostrarAlertaBloqueado('¡Consigue este icono en la tienda!')` : `seleccionarValorGlobal('iconos', '${vItem}')`;
-                        html += `<div class="modal-opt-item ${isL?'locked':''} ${isS?'selected':''}" data-val="${vItem}" onclick="${okA}">${i.emoji}</div>`;
+                        html += `<div class="modal-opt-item ${isL?'locked':''} ${isS?'selected':''}" data-val="${vItem}" onclick="${okA}">${renderizarIcono(i.emoji)}</div>`;
                     } else {
                         let okA = isL ? `mostrarAlertaBloqueado('¡Consigue este color en la tienda!')` : `seleccionarValorGlobal('colores', '${vItem}')`;
                         html += `<div class="modal-opt-item color-item ${isL?'locked':''} ${isS?'selected':''}" data-val="${vItem}" style="background:${i.hex};" onclick="${okA}"></div>`;
@@ -509,8 +530,8 @@
         };
 
         window.renderizarSelectoresInline = function() {
-            let htmlI = ''; CATALOGO_ICONOS.Básicos.forEach(i => { htmlI += `<div class="inline-opt-btn ${i.emoji===selIc?'selected':''}" onclick="seleccionarValorGlobal('iconos', '${i.emoji}')">${i.emoji}</div>`; });
-            if (!CATALOGO_ICONOS.Básicos.some(b => b.emoji === selIc)) htmlI += `<div class="inline-opt-btn selected">${selIc}</div>`;
+            let htmlI = ''; CATALOGO_ICONOS.Básicos.forEach(i => { htmlI += `<div class="inline-opt-btn ${i.emoji===selIc?'selected':''}" onclick="seleccionarValorGlobal('iconos', '${i.emoji}')">${renderizarIcono(i.emoji)}</div>`; });
+            if (!CATALOGO_ICONOS.Básicos.some(b => b.emoji === selIc)) htmlI += `<div class="inline-opt-btn selected">${renderizarIcono(selIc)}</div>`;
             htmlI += `<div class="inline-opt-btn btn-mas" onclick="abrirModalCatalogo('iconos')">+</div>`;
             document.getElementById(`mc-iconos`).innerHTML = htmlI;
 
@@ -597,7 +618,7 @@
             let h = ""; let ahTot = 0;
             wiz.orig.cats.forEach(c => {
                 let max = Number(c.presupuestoMaximo)||0; let gas = Number(c.gastado)||0; let ah = Math.max(0, max - gas); ahTot += ah;
-                h += `<div class="list-item"><div class="item-icon" style="background:${c.color}20; color:${c.color};">${c.icono}</div>
+                h += `<div class="list-item"><div class="item-icon" style="background:${c.color}20; color:${c.color};">${renderizarIcono(c.icono)}</div>
                       <div class="item-details"><div class="item-title">${c.nombre}</div><div class="item-sub">Máx: ${max.toFixed(2)}€ | Gasto: ${gas.toFixed(2)}€</div></div>
                       <div style="font-size:14px; font-weight:bold; color:var(--color-disponibles);">+${ah.toFixed(2)}€</div></div>`;
             });
@@ -633,7 +654,7 @@
             const renL = (arr, tipo) => {
                 let ht = ""; arr.forEach(i => {
                     let g = Number(i.guardado)||0; 
-                    ht += `<div class="list-item"><div class="item-icon" style="background:${i.color}20; color:${i.color};">${i.icono}</div>
+                    ht += `<div class="list-item"><div class="item-icon" style="background:${i.color}20; color:${i.color};">${renderizarIcono(i.icono)}</div>
                            <div class="item-details"><div class="item-title">${i.nombre}</div><div class="item-sub">Ahorro: ${g.toFixed(2)}€</div></div>
                            <button class="btn-icon-del" onclick="preDelItem('${i.id}','${tipo}')">X</button></div>`;
                 });
@@ -725,7 +746,7 @@
 
                     ht += `
                     <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; padding:12px; border:1px solid #e5e7e9; border-radius:10px; margin-bottom:8px; gap:10px; box-shadow: 0 1px 4px rgba(0,0,0,0.02);">
-                        <div style="font-size:22px; flex-shrink:0; background-color:${i.color}20; color:${i.color}; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;">${i.icono}</div>
+                        <div style="font-size:22px; flex-shrink:0; background-color:${i.color}20; color:${i.color}; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;">${renderizarIcono(i.icono)}</div>
                         
                         <div style="flex:1; display:flex; flex-direction:column; gap:2px; overflow:hidden;">
                             <span style="font-size:13px; font-weight:bold; color:var(--text-main); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${i.nombre}</span>
