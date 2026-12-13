@@ -194,6 +194,10 @@
         .acordeon-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: bold; text-transform: uppercase; color: var(--text-main); background: #F4F6F9; padding: 12px 15px; border-radius: 8px; cursor: pointer; margin-top: 10px; border: 1px solid #E5E7E9; }
         .acordeon-content { display: none; padding: 5px; }
         .acordeon-content.open { display: block; }
+        .icono-marca-img { width: 24px; height: 24px; object-fit: contain; display: block; }
+        .card-icon .icono-marca-img { width: 28px; height: 28px; }
+        .inline-opt-btn .icono-marca-img, .modal-opt-item .icono-marca-img { width: 22px; height: 22px; }
+        .breakdown-item .icono-marca-img { width: 15px; height: 15px; display: inline-block; vertical-align: middle; }
     </style>
 </head>
 <body>
@@ -529,7 +533,25 @@
         import { getFirestore, doc, getDoc, collection, getDocs, addDoc, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
         const firebaseConfig = { apiKey: "AIzaSyB-mVOFawjgVqHaiLO7TjY5JMaaWDjEof0", authDomain: "budgetflow-a1f80.firebaseapp.com", projectId: "budgetflow-a1f80", storageBucket: "budgetflow-a1f80.firebasestorage.app", messagingSenderId: "29395070663", appId: "1:29395070663:web:16e9db163af21b44e718e2", measurementId: "G-L7TQ65BLBH" };
-        const app = initializeApp(firebaseConfig); const auth = getAuth(app); const db = getFirestore(app);
+        const app = initializeApp(firebaseConfig); const auth = getAuth(app); 
+       const db = getFirestore(app);
+
+        const MAPA_ICONOS_MARCA = {
+            "icon:chatgpt": { src: "chatgpt.png", alt: "ChatGPT" },
+            "icon:gemini": { src: "gemini.png", alt: "Gemini" },
+            "icon:spotify": { src: "spotify.png", alt: "Spotify" },
+            "icon:netflix": { src: "netflix.png", alt: "Netflix" },
+            "icon:amazon": { src: "amazon.png", alt: "Amazon" },
+            "icon:movistar": { src: "movistar.png", alt: "Movistar" }
+        };
+
+        function renderizarIcono(valor, claseExtra = "") {
+            if (typeof valor === "string" && MAPA_ICONOS_MARCA[valor]) {
+                const info = MAPA_ICONOS_MARCA[valor];
+                return `<img src="${info.src}" alt="${info.alt}" class="icono-marca-img ${claseExtra}" onerror="this.style.display='none'">`;
+            }
+            return `<span>${valor || ""}</span>`;
+        }
 
         const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
         const fechaActualDate = new Date(); document.getElementById('header-date').textContent = `${meses[fechaActualDate.getMonth()]} ${fechaActualDate.getFullYear()}`;
@@ -605,11 +627,11 @@
             if (!div) return;
             let html = ""; let total = 0;
             if(cats.length > 0) html += `<div style="font-weight:bold; margin-top:5px; color:var(--text-main);">Presupuestos:</div>`;
-            cats.forEach(c => { let r = Math.max(0, (Number(c.presupuestoMaximo)||0) - (Number(c.gastado)||0)); html += `<div class="breakdown-item"><span>${c.icono||'🏠'} ${c.nombre}</span> <b>${r.toFixed(2)}€</b></div>`; total += r; });
+            cats.forEach(c => { let r = Math.max(0, (Number(c.presupuestoMaximo)||0) - (Number(c.gastado)||0)); html += `<div class="breakdown-item"><span style="display:inline-flex;align-items:center;gap:6px;">${renderizarIcono(c.icono||'🏠')} ${c.nombre}</span> <b>${r.toFixed(2)}€</b></div>`; total += r; });
             if(huchs.length > 0) html += `<div style="font-weight:bold; margin-top:10px; color:var(--text-main);">Huchas:</div>`;
-            huchs.forEach(h => { let g = Number(h.guardado)||0; html += `<div class="breakdown-item"><span>${h.icono||'🐖'} ${h.nombre}</span> <b>${g.toFixed(2)}€</b></div>`; total += g; });
+            huchs.forEach(h => { let g = Number(h.guardado)||0; html += `<div class="breakdown-item"><span style="display:inline-flex;align-items:center;gap:6px;">${renderizarIcono(h.icono||'🐖')} ${h.nombre}</span> <b>${g.toFixed(2)}€</b></div>`; total += g; });
             if(fonds.length > 0) html += `<div style="font-weight:bold; margin-top:10px; color:var(--text-main);">Fondos:</div>`;
-            fonds.forEach(f => { let g = Number(f.guardado)||0; html += `<div class="breakdown-item"><span>${f.icono||'🏦'} ${f.nombre}</span> <b>${g.toFixed(2)}€</b></div>`; total += g; });
+            fonds.forEach(f => { let g = Number(f.guardado)||0; html += `<div class="breakdown-item"><span style="display:inline-flex;align-items:center;gap:6px;">${renderizarIcono(f.icono||'🏦')} ${f.nombre}</span> <b>${g.toFixed(2)}€</b></div>`; total += g; });
             if (total === 0) html = "<div style='text-align:center; padding:10px;'>No hay fondos retenidos actualmente.</div>";
             div.innerHTML = html;
         }
@@ -731,7 +753,7 @@
                     <div class="categoria-row">
                         <input type="checkbox" class="categoria-checkbox" value="${huc.id}" onchange="actualizarSeleccionBorrar()">
                         <div class="item-card">
-                            <div class="card-icon" style="background-color:${huc.color}20; color:${huc.color};">${huc.icono}</div>
+                            <div class="card-icon" style="background-color:${huc.color}20; color:${huc.color};">${renderizarIcono(huc.icono)}</div>
                             <div class="card-details">
                                 <div class="card-header-row">
                                     <div class="card-title">${huc.nombre}</div>
@@ -822,7 +844,7 @@
                 htmlF += `
                 <label style="display:flex; align-items:center; background:#fff; padding:12px; border:1px solid #e5e7e9; border-radius:10px; cursor:pointer; gap:12px; margin-bottom:8px; box-shadow: 0 1px 4px rgba(0,0,0,0.02);">
                     <input type="radio" name="radio-fondo-destino" value="${f.id}" style="width:18px; height:18px; flex-shrink:0; accent-color:var(--color-retenidos);">
-                    <div style="font-size:22px; flex-shrink:0; background-color:${f.color}20; color:${f.color}; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;">${f.icono}</div>
+                    <div style="font-size:22px; flex-shrink:0; background-color:${f.color}20; color:${f.color}; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;">${renderizarIcono(f.icono)}</div>
                     ${formatCard(f)}
                 </label>`;
             }); document.getElementById('lista-opc-fondo').innerHTML = htmlF;
@@ -831,7 +853,7 @@
                 htmlH += `
                 <label style="display:flex; align-items:center; background:#fff; padding:12px; border:1px solid #e5e7e9; border-radius:10px; cursor:pointer; gap:12px; margin-bottom:8px; box-shadow: 0 1px 4px rgba(0,0,0,0.02);">
                     <input type="radio" name="radio-hucha-destino" value="${h.id}" style="width:18px; height:18px; flex-shrink:0; accent-color:var(--color-retenidos);">
-                    <div style="font-size:22px; flex-shrink:0; background-color:${h.color}20; color:${h.color}; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;">${h.icono}</div>
+                    <div style="font-size:22px; flex-shrink:0; background-color:${h.color}20; color:${h.color}; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;">${renderizarIcono(h.icono)}</div>
                     ${formatCard(h)}
                 </label>`;
             }); document.getElementById('lista-opc-hucha').innerHTML = htmlH;
@@ -839,7 +861,7 @@
             let rF = ""; colFondos.forEach(f => {
                 rF += `
                 <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; padding:12px; border:1px solid #e5e7e9; border-radius:10px; margin-bottom:8px; gap:10px; box-shadow: 0 1px 4px rgba(0,0,0,0.02);">
-                    <div style="font-size:22px; flex-shrink:0; background-color:${f.color}20; color:${f.color}; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;">${f.icono}</div>
+                    <div style="font-size:22px; flex-shrink:0; background-color:${f.color}20; color:${f.color}; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;">${renderizarIcono(f.icono)}</div>
                     ${formatCard(f)}
                     <input type="number" class="input-repartir-item" data-type="fondo" data-id="${f.id}" placeholder="0.00" min="0" step="0.01" style="width:68px; padding:8px; text-align:right; flex-shrink:0; font-size:13px; border:1px solid #D5D8DC; border-radius:8px; outline:none;" oninput="calcularRestanteRepartoHuc()">
                 </div>`;
@@ -848,7 +870,7 @@
             let rH = ""; hRestantes.forEach(h => {
                 rH += `
                 <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; padding:12px; border:1px solid #e5e7e9; border-radius:10px; margin-bottom:8px; gap:10px; box-shadow: 0 1px 4px rgba(0,0,0,0.02);">
-                    <div style="font-size:22px; flex-shrink:0; background-color:${h.color}20; color:${h.color}; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;">${h.icono}</div>
+                   <div style="font-size:22px; flex-shrink:0; background-color:${h.color}20; color:${h.color}; width:40px; height:40px; border-radius:50%; display:flex; align-items:center; justify-content:center;">${renderizarIcono(h.icono)}</div>
                     ${formatCard(h)}
                     <input type="number" class="input-repartir-item" data-type="hucha" data-id="${h.id}" placeholder="0.00" min="0" step="0.01" style="width:68px; padding:8px; text-align:right; flex-shrink:0; font-size:13px; border:1px solid #D5D8DC; border-radius:8px; outline:none;" oninput="calcularRestanteRepartoHuc()">
                 </div>`;
@@ -1079,9 +1101,9 @@
         const CATALOGO_ICONOS = {
             Básicos: [ { emoji: "🏠", desbloqueado: true }, { emoji: "🚗", desbloqueado: true }, { emoji: "🛒", desbloqueado: true }, { emoji: "💼", desbloqueado: true }, { emoji: "🧳", desbloqueado: true } ],
             Comunes: [ { emoji: "🐶", desbloqueado: false }, { emoji: "🐱", desbloqueado: false }, { emoji: "🌸", desbloqueado: false }, { emoji: "☀️", desbloqueado: false }, { emoji: "⭐", desbloqueado: false }, { emoji: "🍼", desbloqueado: false }, { emoji: "⚽", desbloqueado: false }, { emoji: "💅", desbloqueado: false }, { emoji: "✂️", desbloqueado: false }, { emoji: "👄", desbloqueado: false }, { emoji: "⏰", desbloqueado: false }, { emoji: "💧", desbloqueado: false }, { emoji: "💡", desbloqueado: false }, { emoji: "🔒", desbloqueado: false }, { emoji: "🔑", desbloqueado: false }, { emoji: "⛺", desbloqueado: false }, { emoji: "🪵", desbloqueado: false }, { emoji: "🪑", desbloqueado: false }, { emoji: "👕", desbloqueado: false }, { emoji: "👖", desbloqueado: false }, { emoji: "🐚", desbloqueado: false }, { emoji: "📦", desbloqueado: false }, { emoji: "🎲", desbloqueado: false } ],
-            Raros: [ { emoji: "🐰", desbloqueado: false }, { emoji: "🐎", desbloqueado: false }, { emoji: "🎂", desbloqueado: false }, { emoji: "🍔", desbloqueado: false }, { emoji: "🥳", desbloqueado: false }, { emoji: "📞", desbloqueado: false }, { emoji: "❤️", desbloqueado: false }, { emoji: "💊", desbloqueado: false }, { emoji: "✉️", desbloqueado: false }, { emoji: "📌", desbloqueado: false }, { emoji: "👁️", desbloqueado: false }, { emoji: "📢", desbloqueado: false }, { emoji: "📺", desbloqueado: false }, { emoji: "🛏️", desbloqueado: false }, { emoji: "🧥", desbloqueado: false }, { emoji: "👟", desbloqueado: false }, { emoji: "👠", desbloqueado: false }, { emoji: "🎤", desbloqueado: false }, { emoji: "🎨", desbloqueado: false }, { emoji: "🍿", desbloqueado: false }, { emoji: "🎳", desbloqueado: false }, { emoji: "🎸", desbloqueado: false } ],
+            Raros: [ { emoji: "🐰", desbloqueado: false }, { emoji: "🐎", desbloqueado: false }, { emoji: "🎂", desbloqueado: false }, { emoji: "🍔", desbloqueado: false }, { emoji: "🥳", desbloqueado: false }, { emoji: "📞", desbloqueado: false }, { emoji: "❤️", desbloqueado: false }, { emoji: "💊", desbloqueado: false }, { emoji: "✉️", desbloqueado: false }, { emoji: "📌", desbloqueado: false }, { emoji: "👁️", desbloqueado: false }, { emoji: "📢", desbloqueado: false }, { emoji: "📺", desbloqueado: false }, { emoji: "🛏️", desbloqueado: false }, { emoji: "🧥", desbloqueado: false }, { emoji: "👟", desbloqueado: false }, { emoji: "👠", desbloqueado: false }, { emoji: "🎤", desbloqueado: false }, { emoji: "🎨", desbloqueado: false }, { emoji: "🍿", desbloqueado: false }, { emoji: "🎳", desbloqueado: false }, { emoji: "🎸", desbloqueado: false }, { emoji: "⛽", desbloqueado: false }, { emoji: "💃", desbloqueado: false } ],
             Épicos: [ { emoji: "🏆", desbloqueado: false }, { emoji: "🎮", desbloqueado: false }, { emoji: "🎹", desbloqueado: false }, { emoji: "🚲", desbloqueado: false }, { emoji: "🚆", desbloqueado: false }, { emoji: "💻", desbloqueado: false }, { emoji: "💍", desbloqueado: false }, { emoji: "📅", desbloqueado: false }, { emoji: "📖", desbloqueado: false }, { emoji: "📍", desbloqueado: false }, { emoji: "📶", desbloqueado: false }, { emoji: "🎵", desbloqueado: false }, { emoji: "👓", desbloqueado: false }, { emoji: "🦷", desbloqueado: false }, { emoji: "🧾", desbloqueado: false } ],
-            Legendarios: [ { emoji: "✈️", desbloqueado: false }, { emoji: "🍷", desbloqueado: false }, { emoji: "🚢", desbloqueado: false }, { emoji: "🏖️", desbloqueado: false }, { emoji: "🎓", desbloqueado: false }, { emoji: "⚖️", desbloqueado: false }, { emoji: "🎬", desbloqueado: false }, { emoji: "🏋️", desbloqueado: false }, { emoji: "🎧", desbloqueado: false }, { emoji: "📻", desbloqueado: false }, { emoji: "🌊", desbloqueado: false }, { emoji: "🚀", desbloqueado: false } ]
+            Legendarios: [ { emoji: "✈️", desbloqueado: false }, { emoji: "🍷", desbloqueado: false }, { emoji: "🚢", desbloqueado: false }, { emoji: "🏖️", desbloqueado: false }, { emoji: "🎓", desbloqueado: false }, { emoji: "⚖️", desbloqueado: false }, { emoji: "🎬", desbloqueado: false }, { emoji: "🏋️", desbloqueado: false }, { emoji: "🎧", desbloqueado: false }, { emoji: "📻", desbloqueado: false }, { emoji: "🌊", desbloqueado: false }, { emoji: "🚀", desbloqueado: false }, { emoji: "💪", desbloqueado: false }, { emoji: "icon:chatgpt", desbloqueado: false }, { emoji: "icon:gemini", desbloqueado: false }, { emoji: "icon:spotify", desbloqueado: false }, { emoji: "icon:netflix", desbloqueado: false }, { emoji: "icon:amazon", desbloqueado: false }, { emoji: "icon:movistar", desbloqueado: false } ]
         };
 
         window.sincronizarDesbloqueos = function(datos) {
@@ -1110,7 +1132,7 @@
                     let vItem = tipo === 'iconos' ? i.emoji : i.hex;
                     if (tipo === 'iconos') {
                         let okA = isL ? `mostrarAlertaBloqueado('¡Sigue avanzando para conseguir este icono!')` : `seleccionarValorGlobal('iconos', '${vItem}')`;
-                        html += `<div class="modal-opt-item ${isL?'locked':''} ${isS?'selected':''}" data-val="${vItem}" onclick="${okA}">${i.emoji}</div>`;
+                        html += `<div class="modal-opt-item ${isL?'locked':''} ${isS?'selected':''}" data-val="${vItem}" onclick="${okA}">${renderizarIcono(i.emoji)}</div>`;
                     } else {
                         let okA = isL ? `mostrarAlertaBloqueado('¡Completa logros para desbloquear este color!')` : `seleccionarValorGlobal('colores', '${vItem}')`;
                         html += `<div class="modal-opt-item color-item ${isL?'locked':''} ${isS?'selected':''}" data-val="${vItem}" style="background:${i.hex};" onclick="${okA}"></div>`;
@@ -1130,8 +1152,8 @@
 
         window.renderizarSelectoresInline = function(pref) {
             prefijoFormularioActual = pref;
-            let htmlI = ''; CATALOGO_ICONOS.Básicos.forEach(i => { htmlI += `<div class="inline-opt-btn ${i.emoji===iconoActualSeleccionado?'selected':''}" onclick="seleccionarValorGlobal('iconos', '${i.emoji}')">${i.emoji}</div>`; });
-            if (!CATALOGO_ICONOS.Básicos.some(b => b.emoji === iconoActualSeleccionado)) htmlI += `<div class="inline-opt-btn selected">${iconoActualSeleccionado}</div>`;
+            let htmlI = ''; CATALOGO_ICONOS.Básicos.forEach(i => { htmlI += `<div class="inline-opt-btn ${i.emoji===iconoActualSeleccionado?'selected':''}" onclick="seleccionarValorGlobal('iconos', '${i.emoji}')">${renderizarIcono(i.emoji)}</div>`; });
+            if (!CATALOGO_ICONOS.Básicos.some(b => b.emoji === iconoActualSeleccionado)) htmlI += `<div class="inline-opt-btn selected">${renderizarIcono(iconoActualSeleccionado)}</div>`;
             htmlI += `<div class="inline-opt-btn btn-mas" onclick="abrirModalCatalogo('iconos')">+</div>`;
             document.getElementById(`${pref}-iconos-inline`).innerHTML = htmlI;
 
