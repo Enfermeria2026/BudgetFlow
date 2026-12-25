@@ -147,10 +147,25 @@
         </div>
     </div>
 
+    <!-- MODAL RECUPERAR CONTRASEÑA -->
+    <div id="modal-recuperar" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="modal-title">Recuperar contraseña</h3>
+            <p class="modal-text">Te enviaremos un enlace para crear una contraseña nueva.</p>
+            <form id="form-recuperar" style="display:flex; flex-direction:column; gap:12px;">
+                <input type="email" id="rec-correo-1" placeholder="Correo electrónico" required>
+                <input type="email" id="rec-correo-2" placeholder="Repite el correo electrónico" required>
+                <p id="mensaje-recuperar" style="display:none; font-size:13px; font-weight:bold; margin:0;"></p>
+                <button type="submit" class="btn-secundario" id="btn-enviar-recuperar">Recuperar</button>
+                <button type="button" class="btn-principal" onclick="cerrarModalRecuperar()">Cancelar</button>
+            </form>
+        </div>
+    </div>
+    
     <!-- SCRIPTS -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, setPersistence, browserLocalPersistence, browserSessionPersistence, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
         import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
         const firebaseConfig = {
@@ -306,6 +321,54 @@
             }
         });
 
+        // 2. RECUPERAR CONTRASEÑA
+        const modalRecuperar = document.getElementById('modal-recuperar');
+        const formRecuperar = document.getElementById('form-recuperar');
+        const msgRecuperar = document.getElementById('mensaje-recuperar');
+        const btnEnviarRec = document.getElementById('btn-enviar-recuperar');
+
+        document.getElementById('btn-recuperar').addEventListener('click', () => {
+            document.getElementById('rec-correo-1').value = '';
+            document.getElementById('rec-correo-2').value = '';
+            msgRecuperar.style.display = 'none';
+            modalRecuperar.style.display = 'flex';
+        });
+
+        window.cerrarModalRecuperar = function() {
+            modalRecuperar.style.display = 'none';
+        };
+
+        formRecuperar.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const c1 = document.getElementById('rec-correo-1').value.trim().toLowerCase();
+            const c2 = document.getElementById('rec-correo-2').value.trim().toLowerCase();
+
+            msgRecuperar.style.display = 'none';
+            if (!c1 || c1 !== c2) {
+                msgRecuperar.textContent = 'Los dos correos electrónicos deben coincidir.';
+                msgRecuperar.style.color = 'var(--color-retenidos)';
+                msgRecuperar.style.display = 'block';
+                return;
+            }
+
+            btnEnviarRec.disabled = true;
+            btnEnviarRec.textContent = 'ENVIANDO...';
+            try {
+                await sendPasswordResetEmail(auth, c1);
+                msgRecuperar.textContent = 'Si el correo está registrado, te hemos enviado un enlace para restablecer la contraseña.';
+                msgRecuperar.style.color = 'var(--color-disponibles)';
+                msgRecuperar.style.display = 'block';
+            } catch (error) {
+                console.error(error);
+                msgRecuperar.textContent = 'No se pudo procesar la solicitud. Revisa el correo e inténtalo de nuevo.';
+                msgRecuperar.style.color = 'var(--color-retenidos)';
+                msgRecuperar.style.display = 'block';
+            } finally {
+                btnEnviarRec.disabled = false;
+                btnEnviarRec.textContent = 'Recuperar';
+            }
+        });
+        
         // 3. VALIDAR LA DOBLE VERIFICACIÓN
         form2FA.addEventListener('submit', (e) => {
             e.preventDefault();
