@@ -402,6 +402,27 @@
                     }
                 }
 
+                // 1. Movimientos para calcular el mes activo "en vivo"
+                const movs = [];
+                const qsMovs = await getDocs(collection(db, "usuarios", uidActual, "movimientos"));
+                qsMovs.forEach((docSnap) => { movs.push({ id: docSnap.id, ...docSnap.data() }); });
+                calcularMesEnVivo(movs);
+
+                // 2. Meses cerrados en historial_mensual
+                const qsMeses = await getDocs(collection(db, "usuarios", uidActual, "historial_mensual"));
+                qsMeses.forEach((docSnap) => { historialMesesDb.push(docSnap.data()); });
+
+                // 3. Años anteriores en historial_anual
+                const qsAnios = await getDocs(collection(db, "usuarios", uidActual, "historial_anual"));
+                qsAnios.forEach((docSnap) => { historialAniosDb.push(docSnap.data()); });
+
+            } catch (e) {
+                console.error("Error cargando historial:", e);
+            } finally {
+                document.getElementById('global-loader').style.display = 'none';
+            }
+        }
+
         function calcularMesEnVivo(movimientos) {
             let ingNetoTotal = 0; let ingNetoOficial = 0; let ingNetoPuntual = 0; let ingBrutoTotal = 0;
             let irpfTotal = 0; let ssTotal = 0; let otrasTotal = 0;
