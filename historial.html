@@ -358,14 +358,16 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
-       import { getFirestore, collection, getDocs, doc, setDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+       import { getFirestore, collection, getDocs, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
         const firebaseConfig = { apiKey: "AIzaSyB-mVOFawjgVqHaiLO7TjY5JMaaWDjEof0", authDomain: "budgetflow-a1f80.firebaseapp.com", projectId: "budgetflow-a1f80", storageBucket: "budgetflow-a1f80.firebasestorage.app", messagingSenderId: "29395070663", appId: "1:29395070663:web:16e9db163af21b44e718e2", measurementId: "G-L7TQ65BLBH" };
         const app = initializeApp(firebaseConfig); const auth = getAuth(app); const db = getFirestore(app);
 
         const mesesStr = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
         const mesesLargos = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-        const f = new Date(); const mesActual = f.getMonth(); const anioActual = f.getFullYear();
+        const f = new Date();
+        let mesActual = f.getMonth();
+        let anioActual = f.getFullYear();
         document.getElementById('header-date').textContent = `${mesesStr[mesActual]} ${anioActual}`;
         document.getElementById('txt-ano-actual').textContent = anioActual;
 
@@ -386,24 +388,19 @@
 
         async function cargarDatosHistorial() {
             try {
-                // 1. Cargamos movimientos para calcular el MES ACTUAL "en vivo" (aún no se ha finalizado)
-                const movs = [];
-                const qsMovs = await getDocs(collection(db, "usuarios", uidActual, "movimientos"));
-                qsMovs.forEach((doc) => { movs.push({ id: doc.id, ...doc.data() }); });
+                historialMesesDb = [];
+                historialAniosDb = [];
 
-                calcularMesEnVivo(movs);
-
-                // 2. Aquí cargaríamos las colecciones "historial_mensual" e "historial_anual" cuando programemos "Finalizar Mes"
-                // Por ahora, leemos si existen (para cuando las creemos)
-                const qsMeses = await getDocs(collection(db, "usuarios", uidActual, "historial_mensual"));
-                qsMeses.forEach((doc) => { historialMesesDb.push(doc.data()); });
-
-                const qsAnios = await getDocs(collection(db, "usuarios", uidActual, "historial_anual"));
-                qsAnios.forEach((doc) => { historialAniosDb.push(doc.data()); });
-
-            } catch (e) { console.error("Error:", e); } 
-            finally { document.getElementById('global-loader').style.display = 'none'; }
-        }
+                const userSnap = await getDoc(doc(db, "usuarios", uidActual));
+                if (userSnap.exists()) {
+                    const uData = userSnap.data();
+                    if (uData.periodoActivo && typeof uData.periodoActivo.mes === "number" && typeof uData.periodoActivo.anio === "number") {
+                        mesActual = uData.periodoActivo.mes;
+                        anioActual = uData.periodoActivo.anio;
+                        document.getElementById('header-date').textContent = `${mesesStr[mesActual]} ${anioActual}`;
+                        document.getElementById('txt-ano-actual').textContent = anioActual;
+                    }
+                }
 
         function calcularMesEnVivo(movimientos) {
             let ingNetoTotal = 0; let ingNetoOficial = 0; let ingNetoPuntual = 0; let ingBrutoTotal = 0;
@@ -485,23 +482,46 @@
                 return;
             }
 
+            mesesCerrados.sort((a, b) => Number(a.mes) - Number(b.mes));
+
             let html = "";
             let tIngNeto = 0, tGas = 0, tNomNet = 0, tNomBru = 0, tIrpf = 0, tSs = 0;
 
             mesesCerrados.forEach(m => {
-                tIngNeto += m.ingresoNetoTotal; tGas += m.gastoTotal;
-                tNomNet += m.ingresoNominaNeto; tNomBru += m.ingresoNominaBruto;
-                tIrpf += m.retencionIRPF; tSs += m.retencionSS;
+                tIngNeto += (m.ingresoNetoTotal || 0);
+                tGas += (m.gastoTotal || 0);
+                tNomNet += (m.ingresoNominaNeto || 0);
+                tNomBru += (m.ingresoNominaBruto || 0);
+                tIrpf += (m.retencionIRPF || 0);
+                tSs += (m.retencionSS || 0);
+
+                const ingresosArr = Array.isArray(m.ingresos) ? m.ingresos : [];
+                const tarjetasIngresos = ingresosArr.length > 0
+                    ? ingresosArr.map(ing => `
+                        <div class="temp-ing-item" style="flex-direction:column; align-items:flex-start; gap:4px; background:#fff;">
+                            <div style="display:flex; justify-content:space-between; width:100%;">
+                                <b>${ing.concepto || ing.tipo || "Ingreso"}</b>
+                                <span style="color:var(--color-disponibles); font-weight:bold;">Neto: ${(Number(ing.importeNeto)||0).toFixed(2)}€</span>
+                            </div>
+                            <div style="font-size:11px; color:#555; display:flex; flex-wrap:wrap; gap:8px;">
+                                ${ing.importeBruto != null ? `<span>Bruto: ${Number(ing.importeBruto).toFixed(2)}€</span>` : ''}
+                                ${ing.irpfPorcentaje != null ? `<span>% IRPF: ${Number(ing.irpfPorcentaje)}%</span>` : ''}
+                                ${ing.irpfRetenido != null ? `<span>IRPF: ${Number(ing.irpfRetenido).toFixed(2)}€</span>` : ''}
+                                ${ing.otrasRetenciones != null ? `<span>Otras ret.: ${Number(ing.otrasRetenciones).toFixed(2)}€</span>` : ''}
+                            </div>
+                        </div>
+                    `).join('')
+                    : `<div style="font-size:12px; color:#7F8C8D;">Sin detalle de ingresos guardado en este cierre.</div>`;
 
                 html += `
                 <div class="hist-card">
                     <div class="hist-card-title">${mesesLargos[m.mes]} ${m.anio}</div>
-                    <div class="hist-row"><span>Ingreso Total:</span> <b>${(m.ingresoNetoTotal||0).toFixed(2)}€</b></div>
-                    <div class="hist-row"><span>Gasto Total:</span> <b>${(m.gastoTotal||0).toFixed(2)}€</b></div>
+                    <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:6px;">${tarjetasIngresos}</div>
                     <div style="height:1px; background:#e0e0e0; margin:3px 0;"></div>
-                    <div class="hist-row"><span>Nóminas (Neto):</span> <b>${(m.ingresoNominaNeto||0).toFixed(2)}€</b></div>
-                    <div class="hist-row"><span>Nóminas (Bruto):</span> <b>${(m.ingresoNominaBruto||0).toFixed(2)}€</b></div>
-                    <div class="hist-row"><span>IRPF Retenido:</span> <b>${(m.retencionIRPF||0).toFixed(2)}€</b></div>
+                    <div class="hist-row"><span>Total Neto:</span> <b>${(m.ingresoNetoTotal||0).toFixed(2)}€</b></div>
+                    <div class="hist-row"><span>Total Bruto:</span> <b>${(m.ingresoNominaBruto||0).toFixed(2)}€</b></div>
+                    <div class="hist-row"><span>Total IRPF Retenido:</span> <b>${(m.retencionIRPF||0).toFixed(2)}€</b></div>
+                    <div class="hist-row"><span>Gasto Total:</span> <b>${(m.gastoTotal||0).toFixed(2)}€</b></div>
                 </div>`;
             });
 
