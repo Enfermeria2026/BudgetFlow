@@ -307,8 +307,7 @@
                             <span class="user-email">${email}</span>
                         </div>
                         <div class="user-actions">
-                            <button type="button" class="btn-warn" onclick="borrarTodosLosDatos('${u.id}', '${email}')">Borrar todos los datos</button>
-                            <button type="button" class="btn-danger" onclick="borrarCuenta('${u.id}', '${username}')">Borrar cuenta</button>
+                            <button type="button" class="btn-warn" onclick="borrarTodosLosDatos('${u.id}', '${email}')">Borrar datos</button>
                         </div>
                     </div>`;
                 }).join('');
@@ -360,16 +359,27 @@
             }
         });
 
-        window.borrarTodosLosDatos = (uid, email) => {
+       window.borrarTodosLosDatos = (uid, email) => {
             const usuario = usuariosCache.find(x => x.id === uid);
             abrirModalConfirmacion({
-                titulo: 'Borrar todos los datos',
+                titulo: 'Borrar datos',
                 icono: '🧹',
-                mensaje: `¿Resetear todos los datos de <b>${email}</b> para que empiece de 0 con el tutorial?`,
-                aviso: 'Se conservarán el perfil básico y el correo, pero se vaciarán saldos, movimientos y progreso.',
-                textoBoton: 'Sí, resetear datos',
+                mensaje: `¿Borrar los datos de <b>${email}</b> para que vuelva a empezar desde el tutorial?`,
+                aviso: 'Se conservarán su perfil básico y su correo; se vaciarán saldos, movimientos, subcolecciones y progreso.',
+                textoBoton: 'Sí, borrar datos',
                 colorBoton: '#D4AC0D',
                 onConfirm: async () => {
+                    const SUBCOLECCIONES = ['categorias', 'historial_mensual'];
+
+                    for (const sub of SUBCOLECCIONES) {
+                        try {
+                            const snapSub = await getDocs(collection(db, 'usuarios', uid, sub));
+                            for (const d of snapSub.docs) {
+                                await deleteDoc(doc(db, 'usuarios', uid, sub, d.id));
+                            }
+                        } catch (_) {}
+                    }
+
                     await setDoc(doc(db, 'usuarios', uid), {
                         nombre: usuario?.nombre || '',
                         apellidos: usuario?.apellidos || '',
@@ -387,49 +397,12 @@
                         novedadesLeidas: [],
                         resetPorAdminEn: serverTimestamp()
                     }, { merge: false });
-                    await cargarUsuarios();
-                }
-            });
-        };
-
-       window.borrarCuenta = (uid, username) => {
-            const usuario = usuariosCache.find(x => x.id === uid);
-            abrirModalConfirmacion({
-                titulo: 'Borrar cuenta',
-                icono: '⚠️',
-                mensaje: `¿Borrar datos de <b>${usuario?.correo || usuario?.email || uid}</b> en Firestore?`,
-                aviso: 'Se borrarán subcolecciones conocidas, usuarios/{uid} y nombres_usuario. El correo en Auth tendrás que quitarlo a mano en Firebase.',
-                textoBoton: 'Sí, borrar',
-                colorBoton: 'var(--color-retenidos)',
-                onConfirm: async () => {
-                    const SUBCOLECCIONES = ['categorias', 'historial_mensual'];
-
-                    for (const sub of SUBCOLECCIONES) {
-                        try {
-                            const snapSub = await getDocs(collection(db, 'usuarios', uid, sub));
-                            for (const d of snapSub.docs) {
-                                await deleteDoc(doc(db, 'usuarios', uid, sub, d.id));
-                            }
-                        } catch (_) {}
-                    }
-
-                    await deleteDoc(doc(db, 'usuarios', uid));
-
-                    const qNick = query(collection(db, 'nombres_usuario'), where('uid', '==', uid));
-                    const snapNick = await getDocs(qNick);
-                    for (const d of snapNick.docs) {
-                        await deleteDoc(doc(db, 'nombres_usuario', d.id));
-                    }
-
-                    const nick = (username || usuario?.username || usuario?.usuario || '').trim().toLowerCase();
-                    if (nick) {
-                        try { await deleteDoc(doc(db, 'nombres_usuario', nick)); } catch (_) {}
-                    }
 
                     await cargarUsuarios();
                 }
             });
         };
+
 
         // --- BUZÓN DE INCIDENCIAS ---
         window.abrirModalIncidencias = async () => {
