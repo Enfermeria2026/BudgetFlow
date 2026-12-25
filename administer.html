@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BudgetFlow - Panel Administrador</title>
+    <style>
+        :root {
+            --bg-color: #F4F6F9;
+            --text-main: #2C3E50;
+            --color-disponibles: #27AE60;
+            --color-retenidos: #E74C3C;
+            --card-bg: #FFFFFF;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0; padding: 0; color: var(--text-main);
+            min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+        }
+        button, input, textarea, select { font-family: inherit; box-sizing: border-box; }
+
+        /* HEADER */
+        .top-header {
+            position: sticky; top: 0; width: 100%; max-width: 760px;
+            background: var(--bg-color); padding: 14px 16px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            z-index: 20; border-bottom: 1px solid #E5E7E9;
+        }
+        .header-logo { display: flex; align-items: center; gap: 6px; font-size: 20px; font-weight: bold; }
+        .header-logo img { width: 34px; height: auto; }
+        .header-actions { display: flex; align-items: center; gap: 8px; }
+        .btn-icon {
+            background: var(--card-bg); border: 1px solid #D5D8DC; border-radius: 10px;
+            padding: 9px 12px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+            font-weight: bold; font-size: 13px; color: var(--text-main);
+        }
+        .btn-icon:hover { background: #F8F9F9; }
+        .btn-primary {
+            background: var(--text-main); color: #fff; border: none; border-radius: 10px;
+            padding: 10px 14px; font-weight: bold; font-size: 13px; cursor: pointer;
+        }
+        .btn-success {
+            background: var(--color-disponibles); color: #fff; border: none; border-radius: 10px;
+            padding: 10px 14px; font-weight: bold; font-size: 13px; cursor: pointer;
+        }
+        .btn-danger {
+            background: transparent; color: var(--color-retenidos); border: 1.5px solid var(--color-retenidos);
+            border-radius: 8px; padding: 7px 10px; font-weight: bold; font-size: 12px; cursor: pointer;
+        }
+        .btn-warn {
+            background: #FEF9E7; color: #9A7D0A; border: 1.5px solid #F7DC6F;
+            border-radius: 8px; padding: 7px 10px; font-weight: bold; font-size: 12px; cursor: pointer;
+        }
+
+        /* CONTENIDO */
+        .container { width: 100%; max-width: 760px; padding: 18px 16px 40px; display: flex; flex-direction: column; gap: 14px; }
+        .section-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+        .section-title { margin: 0; font-size: 18px; font-weight: bold; }
+        .meta-pill { font-size: 12px; font-weight: bold; background: #EAECEE; padding: 5px 10px; border-radius: 999px; }
+
+        .user-card {
+            background: var(--card-bg); border: 1px solid #E5E7E9; border-radius: 12px;
+            padding: 14px; display: flex; flex-wrap: wrap; justify-content: space-between;
+            align-items: center; gap: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+        }
+        .user-info { display: flex; flex-direction: column; gap: 3px; }
+        .user-name { font-weight: bold; font-size: 15px; }
+        .user-email { font-size: 13px; color: #5D6D7E; }
+        .user-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .empty-state {
+            background: var(--card-bg); border: 1px dashed #BDC3C7; border-radius: 12px;
+            padding: 28px; text-align: center; color: #7F8C8D; font-size: 14px; font-weight: 500;
+        }
+
+        /* MODALES */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+            display: none; align-items: center; justify-content: center; padding: 14px; z-index: 1000;
+        }
+        .modal-box {
+            background: var(--card-bg); border-radius: 14px; width: 100%; max-width: 580px;
+            max-height: 88vh; display: flex; flex-direction: column; overflow: hidden;
+            box-shadow: 0 10px 28px rgba(0,0,0,0.22);
+        }
+        .modal-head {
+            padding: 14px 18px; border-bottom: 1px solid #E5E7E9; background: #F8F9F9;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .modal-head h3 { margin: 0; font-size: 16px; }
+        .btn-x { background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-main); line-height: 1; }
+        .modal-body { padding: 16px 18px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+        .modal-foot {
+            padding: 12px 18px; border-top: 1px solid #E5E7E9; background: #F8F9F9;
+            display: flex; justify-content: flex-end; gap: 10px;
+        }
+
+        .field { display: flex; flex-direction: column; gap: 5px; }
+        .field label { font-size: 12px; font-weight: bold; }
+        .field input, .field select, .field textarea {
+            padding: 10px 12px; border: 1px solid #D5D8DC; border-radius: 8px; font-size: 14px;
+        }
+        .field textarea { min-height: 110px; resize: vertical; }
+
+        .nov-card {
+            border: 1px solid #E5E7E9; border-radius: 10px; padding: 12px;
+            background: #fff; display: flex; flex-direction: column; gap: 6px;
+        }
+        .nov-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .badge { font-size: 11px; font-weight: bold; padding: 3px 8px; border-radius: 999px; }
+        .badge-prev { background: #FEF9E7; color: #9A7D0A; border: 1px solid #F7DC6F; }
+        .badge-pub { background: #EAFAF1; color: var(--color-disponibles); border: 1px solid #A9DFBF; }
+        .msg-err { color: var(--color-retenidos); font-size: 13px; font-weight: bold; display: none; }
+        .msg-ok { color: var(--color-disponibles); font-size: 13px; font-weight: bold; display: none; }
+    </style>
+</head>
+<body>
+    <header class="top-header">
+        <div class="header-logo">
+            <img src="logo.png" alt="Logo" onerror="this.style.display='none'">
+            <span>Budget<span style="color:var(--color-disponibles)">Flow</span> · Admin</span>
+        </div>
+        <div class="header-actions">
+            <button type="button" class="btn-icon" onclick="abrirModalIncidencias()" title="Incidencias">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                    <polyline points="22,6 12,13 2,6"></polyline>
+                </svg>
+                Buzón
+            </button>
+            <button type="button" class="btn-primary" onclick="abrirModalNovedades()">Novedades</button>
+            <button type="button" class="btn-icon" onclick="window.location.href='index.html'">Salir</button>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="section-top">
+            <h1 class="section-title">Usuarios registrados</h1>
+            <span class="meta-pill" id="lbl-total-usuarios">Cargando...</span>
+        </div>
+        <div id="lista-usuarios">
+            <div class="empty-state">Cargando usuarios...</div>
+        </div>
+    </main>
+
+    <!-- MODAL BUZÓN DE INCIDENCIAS -->
+    <div class="modal-overlay" id="modal-incidencias">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3>Buzón de incidencias</h3>
+                <button type="button" class="btn-x" onclick="cerrarModal('modal-incidencias')">×</button>
+            </div>
+            <div class="modal-body" id="lista-incidencias">
+                <div class="empty-state">Sin incidencias</div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn-icon" onclick="cerrarModal('modal-incidencias')">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL NOVEDADES -->
+    <div class="modal-overlay" id="modal-novedades">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3>Novedades publicadas</h3>
+                <button type="button" class="btn-x" onclick="cerrarModal('modal-novedades')">×</button>
+            </div>
+            <div class="modal-body" id="lista-novedades">
+                <div class="empty-state">Cargando novedades...</div>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn-icon" onclick="cerrarModal('modal-novedades')">Cerrar</button>
+                <button type="button" class="btn-success" onclick="abrirFormNovedad()">Crear novedad</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CREAR NOVEDAD -->
+    <div class="modal-overlay" id="modal-crear-novedad" style="z-index: 1100;">
+        <div class="modal-box">
+            <div class="modal-head">
+                <h3>Crear novedad</h3>
+                <button type="button" class="btn-x" onclick="cerrarModal('modal-crear-novedad')">×</button>
+            </div>
+            <form id="form-novedad" class="modal-body">
+                <div class="field">
+                    <label for="nov-titulo">Título *</label>
+                    <input type="text" id="nov-titulo" required placeholder="Ej: Nuevo asistente de cierre">
+                </div>
+                <div class="field">
+                    <label for="nov-version">Versión prevista *</label>
+                    <select id="nov-version" required></select>
+                </div>
+                <div class="field">
+                    <label for="nov-fecha">Fecha prevista de publicación *</label>
+                    <input type="date" id="nov-fecha" required>
+                </div>
+                <div class="field">
+                    <label for="nov-contenido">Contenido *</label>
+                    <textarea id="nov-contenido" required placeholder="Describe qué incluirá esta versión..."></textarea>
+                </div>
+                <p class="msg-err" id="nov-err"></p>
+                <p class="msg-ok" id="nov-ok"></p>
+            </form>
+            <div class="modal-foot">
+                <button type="button" class="btn-icon" onclick="cerrarModal('modal-crear-novedad')">Cancelar</button>
+                <button type="submit" form="form-novedad" class="btn-success" id="btn-publicar-nov">Publicar</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+        import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB-mVOFawjgVqHaiLO7TjY5JMaaWDjEof0",
+            authDomain: "budgetflow-a1f80.firebaseapp.com",
+            projectId: "budgetflow-a1f80",
+            storageBucket: "budgetflow-a1f80.firebasestorage.app",
+            messagingSenderId: "29395070663",
+            appId: "1:29395070663:web:16e9db163af21b44e718e2",
+            measurementId: "G-L7TQ65BLBH"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let usuariosCache = [];
+        let novedadesCache = [];
+
+        window.cerrarModal = (id) => { document.getElementById(id).style.display = 'none'; };
+
+        function parseVersion(v) {
+            const partes = String(v || '1.0.0').split('.').map(n => parseInt(n, 10) || 0);
+            return [partes[0] || 1, partes[1] || 0, partes[2] || 0];
+        }
+
+        function compararVersiones(a, b) {
+            const pa = parseVersion(a), pb = parseVersion(b);
+            for (let i = 0; i < 3; i++) {
+                if (pa[i] !== pb[i]) return pa[i] - pb[i];
+            }
+            return 0;
+        }
+
+        function generarVersionesCandidatas(baseVersion) {
+            const [maj, min, pat] = parseVersion(baseVersion);
+            const lista = [];
+            for (let i = 1; i <= 9; i++) lista.push(`${maj}.${min}.${pat + i}`);
+            lista.push(`${maj}.${min + 1}.0`);
+            for (let i = 1; i <= 5; i++) lista.push(`${maj}.${min + 1}.${i}`);
+            return lista;
+        }
+
+        function formatearFecha(val) {
+            if (!val) return '-';
+            const d = val.toDate ? val.toDate() : new Date(val);
+            return isNaN(d.getTime()) ? String(val) : d.toLocaleDateString('es-ES');
+        }
+
+        // --- USUARIOS ---
+        async function cargarUsuarios() {
+            const cont = document.getElementById('lista-usuarios');
+            const lbl = document.getElementById('lbl-total-usuarios');
+            try {
+                const snap = await getDocs(collection(db, 'usuarios'));
+                usuariosCache = [];
+                snap.forEach(d => usuariosCache.push({ id: d.id, ...d.data() }));
+                lbl.textContent = `${usuariosCache.length} usuario(s)`;
+
+                if (usuariosCache.length === 0) {
+                    cont.innerHTML = `<div class="empty-state">No hay usuarios registrados.</div>`;
+                    return;
+                }
+
+                cont.innerHTML = usuariosCache.map(u => {
+                    const nombreCompleto = `${u.nombre || ''} ${u.apellidos || ''}`.trim() || 'Sin nombre';
+                    const email = u.correo || u.email || 'Sin correo';
+                    const username = u.username || '';
+                    return `
+                    <div class="user-card">
+                        <div class="user-info">
+                            <span class="user-name">${nombreCompleto}</span>
+                            <span class="user-email">${email}</span>
+                        </div>
+                        <div class="user-actions">
+                            <button type="button" class="btn-warn" onclick="borrarTodosLosDatos('${u.id}', '${email}')">Borrar todos los datos</button>
+                            <button type="button" class="btn-danger" onclick="borrarCuenta('${u.id}', '${username}')">Borrar cuenta</button>
+                        </div>
+                    </div>`;
+                }).join('');
+            } catch (e) {
+                console.error(e);
+                cont.innerHTML = `<div class="empty-state">Error al cargar usuarios.</div>`;
+            }
+        }
+
+        window.borrarTodosLosDatos = async (uid, email) => {
+            if (!confirm(`¿Resetear todos los datos de ${email} para que empiece de 0 con el tutorial?`)) return;
+            try {
+                await setDoc(doc(db, 'usuarios', uid), {
+                    nombre: usuariosCache.find(x => x.id === uid)?.nombre || '',
+                    apellidos: usuariosCache.find(x => x.id === uid)?.apellidos || '',
+                    correo: email,
+                    tutorialCompletado: 0,
+                    tutorial: 'NO REALIZADO',
+                    fondosTotales: 0,
+                    fondosDisponibles: 0,
+                    fondosRetenidos: 0,
+                    ingresos: [],
+                    presupuestos: [],
+                    gastos: [],
+                    huchas: [],
+                    fondosReservados: [],
+                    novedadesLeidas: [],
+                    resetPorAdminEn: serverTimestamp()
+                }, { merge: false });
+                alert('Datos reseteados. El usuario volverá al tutorial.');
+                await cargarUsuarios();
+            } catch (e) {
+                console.error(e);
+                alert('No se pudieron borrar los datos.');
+            }
+        };
+
+        window.borrarCuenta = async (uid, username) => {
+            if (!confirm('¿Borrar por completo los datos de esta cuenta en Firestore? (Nota: el Auth del usuario requiere Admin SDK/backend).')) return;
+            try {
+                await deleteDoc(doc(db, 'usuarios', uid));
+                if (username) {
+                    try { await deleteDoc(doc(db, 'nombres_usuario', username)); } catch (_) {}
+                }
+                alert('Datos de cuenta eliminados en Firestore.');
+                await cargarUsuarios();
+            } catch (e) {
+                console.error(e);
+                alert('No se pudo borrar la cuenta.');
+            }
+        };
+
+        // --- BUZÓN DE INCIDENCIAS ---
+        window.abrirModalIncidencias = async () => {
+            document.getElementById('modal-incidencias').style.display = 'flex';
+            const cont = document.getElementById('lista-incidencias');
+            cont.innerHTML = `<div class="empty-state">Cargando incidencias...</div>`;
+            try {
+                const snap = await getDocs(collection(db, 'incidencias'));
+                if (snap.empty) {
+                    cont.innerHTML = `<div class="empty-state">Sin incidencias</div>`;
+                    return;
+                }
+                const items = [];
+                snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+                cont.innerHTML = items.map(it => `
+                    <div class="nov-card">
+                        <div class="nov-head"><b>${it.asunto || 'Incidencia'}</b><span>${formatearFecha(it.fecha)}</span></div>
+                        <div style="font-size:13px; color:#555;">${it.descripcion || ''}</div>
+                    </div>
+                `).join('');
+            } catch (e) {
+                console.error(e);
+                cont.innerHTML = `<div class="empty-state">Sin incidencias</div>`;
+            }
+        };
+
+        // --- NOVEDADES ---
+        async function cargarNovedades() {
+            const cont = document.getElementById('lista-novedades');
+            cont.innerHTML = `<div class="empty-state">Cargando novedades...</div>`;
+            try {
+                const snap = await getDocs(collection(db, 'novedades_app'));
+                novedadesCache = [];
+                snap.forEach(d => novedadesCache.push({ id: d.id, ...d.data() }));
+
+                novedadesCache.sort((a, b) => {
+                    const fa = a.fechaCreacion?.toDate ? a.fechaCreacion.toDate().getTime() : new Date(a.fechaCreacion || 0).getTime();
+                    const fb = b.fechaCreacion?.toDate ? b.fechaCreacion.toDate().getTime() : new Date(b.fechaCreacion || 0).getTime();
+                    return fb - fa;
+                });
+
+                if (novedadesCache.length === 0) {
+                    cont.innerHTML = `<div class="empty-state">Todavía no hay novedades creadas.</div>`;
+                    return;
+                }
+
+                cont.innerHTML = novedadesCache.map(n => {
+                    const esPub = n.estado === 'publicada';
+                    return `
+                    <div class="nov-card">
+                        <div class="nov-head">
+                            <b>${n.titulo || 'Sin título'}</b>
+                            <span class="badge ${esPub ? 'badge-pub' : 'badge-prev'}">${esPub ? 'Publicada' : 'Prevista'} · v${n.version}</span>
+                        </div>
+                        <div style="font-size:12px; color:#7F8C8D;">Creada: ${formatearFecha(n.fechaCreacion)} · Prevista: ${formatearFecha(n.fechaPrevista)}</div>
+                        <div style="font-size:13px; color:#2C3E50; white-space:pre-line;">${n.contenido || ''}</div>
+                        ${!esPub ? `<div><button type="button" class="btn-success" onclick="marcarPublicada('${n.id}')">Indicar versión ${n.version} ya publicada</button></div>` : ''}
+                    </div>`;
+                }).join('');
+            } catch (e) {
+                console.error(e);
+                cont.innerHTML = `<div class="empty-state">Error al cargar novedades.</div>`;
+            }
+        }
+
+        window.abrirModalNovedades = async () => {
+            document.getElementById('modal-novedades').style.display = 'flex';
+            await cargarNovedades();
+        };
+
+        window.abrirFormNovedad = () => {
+            const err = document.getElementById('nov-err');
+            const ok = document.getElementById('nov-ok');
+            const sel = document.getElementById('nov-version');
+            err.style.display = 'none';
+            ok.style.display = 'none';
+
+            const pendientes = novedadesCache.filter(n => n.estado !== 'publicada');
+            if (pendientes.length > 0) {
+                err.textContent = `Ya existe una novedad pendiente de publicar (v${pendientes[0].version}). Márcala como publicada antes de crear otra versión.`;
+                err.style.display = 'block';
+                document.getElementById('btn-publicar-nov').disabled = true;
+                sel.innerHTML = '';
+            } else {
+                document.getElementById('btn-publicar-nov').disabled = false;
+                const publicadas = novedadesCache.filter(n => n.estado === 'publicada').sort((a, b) => compararVersiones(b.version, a.version));
+                const base = publicadas[0]?.version || '1.0.0';
+                const candidatas = generarVersionesCandidatas(base);
+                sel.innerHTML = candidatas.map(v => `<option value="${v}">${v}</option>`).join('');
+            }
+
+            document.getElementById('form-novedad').reset();
+            document.getElementById('modal-crear-novedad').style.display = 'flex';
+        };
+
+        document.getElementById('form-novedad').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const err = document.getElementById('nov-err');
+            const ok = document.getElementById('nov-ok');
+            err.style.display = 'none';
+            ok.style.display = 'none';
+
+            const titulo = document.getElementById('nov-titulo').value.trim();
+            const version = document.getElementById('nov-version').value;
+            const fechaPrevista = document.getElementById('nov-fecha').value;
+            const contenido = document.getElementById('nov-contenido').value.trim();
+
+            if (!titulo || !version || !fechaPrevista || !contenido) {
+                err.textContent = 'Todos los campos son obligatorios.';
+                err.style.display = 'block';
+                return;
+            }
+
+            if (novedadesCache.some(n => n.version === version)) {
+                err.textContent = `Ya existe una novedad para la versión ${version}.`;
+                err.style.display = 'block';
+                return;
+            }
+
+            if (novedadesCache.some(n => n.estado !== 'publicada')) {
+                err.textContent = 'Debes publicar la versión en curso antes de crear otra.';
+                err.style.display = 'block';
+                return;
+            }
+
+            const btn = document.getElementById('btn-publicar-nov');
+            btn.disabled = true;
+            btn.textContent = 'Publicando...';
+
+            try {
+                await setDoc(doc(db, 'novedades_app', version), {
+                    titulo,
+                    version,
+                    fechaPrevista,
+                    contenido,
+                    estado: 'prevista',
+                    fechaCreacion: serverTimestamp()
+                });
+                ok.textContent = `Novedad v${version} guardada.`;
+                ok.style.display = 'block';
+                await cargarNovedades();
+                setTimeout(() => cerrarModal('modal-crear-novedad'), 700);
+            } catch (ex) {
+                console.error(ex);
+                err.textContent = 'Error al guardar en Firestore.';
+                err.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Publicar';
+            }
+        });
+
+        window.marcarPublicada = async (id) => {
+            try {
+                await updateDoc(doc(db, 'novedades_app', id), {
+                    estado: 'publicada',
+                    fechaPublicacion: serverTimestamp()
+                });
+                await cargarNovedades();
+            } catch (e) {
+                console.error(e);
+                alert('No se pudo marcar como publicada.');
+            }
+        };
+
+        cargarUsuarios();
+    </script>
+</body>
+</html>
