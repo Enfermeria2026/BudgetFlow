@@ -543,10 +543,12 @@
 
 
         // --- PASO 1: RESUMEN ---
-        function calcularResumenS1() {
-            const f = new Date(); const mAct = f.getMonth(); const aAct = f.getFullYear();
+       function calcularResumenS1() {
+            const periodo = datosUsuario.periodoActivo || { mes: new Date().getMonth(), anio: new Date().getFullYear() };
+            const mAct = Number(periodo.mes);
+            const aAct = Number(periodo.anio);
             const mMes = movimientos.filter(m => new Date(m.fecha).getMonth() === mAct && new Date(m.fecha).getFullYear() === aAct);
-            
+           
             let s1 = wiz.s1;
             mMes.forEach(m => {
                 if (m.tipo === 'ingreso' && !m.subtipo?.includes('devolución')) {
@@ -819,33 +821,46 @@
             document.getElementById('global-loader').style.display = 'flex';
             try {
                 const batch = writeBatch(db);
-                const mesCierre = new Date().getMonth(); const anioCierre = new Date().getFullYear();
-                
-                // 1. Crear el resumen del mes actual
+                const periodoCierre = datosUsuario.periodoActivo || { mes: new Date().getMonth(), anio: new Date().getFullYear() };
+                const mesCierre = Number(periodoCierre.mes);
+                const anioCierre = Number(periodoCierre.anio);
+
+                const movsMes = movimientos.filter(m => new Date(m.fecha).getMonth() === mesCierre && new Date(m.fecha).getFullYear() === anioCierre);
+                const ingresosMes = movsMes
+                    .filter(m => m.tipo === 'ingreso' && !m.subtipo?.includes('devolución'))
+                    .map(m => ({
+                        id: m.id,
+                        tipo: m.subtipo || 'Ingreso',
+                        concepto: m.concepto || '',
+                        importeNeto: Number(m.importe) || 0,
+                        importeBruto: m.importeBruto != null ? Number(m.importeBruto) : null,
+                        irpfPorcentaje: m.conceptosNomina?.irpfPorcentaje ?? null,
+                        irpfRetenido: m.conceptosNomina?.irpfRetenido ?? null,
+                        seguridadSocial: m.conceptosNomina?.seguridadSocial ?? null,
+                        otrasRetenciones: m.conceptosNomina?.otrasRetenciones ?? null,
+                        fecha: m.fecha || null
+                    }));
+
+                // 1. Guardar SIEMPRE el mes cerrado en historial_mensual (incluido diciembre)
                 const idMesActual = `mes_${anioCierre}_${mesCierre}`;
                 const histRef = doc(db, "usuarios", uidActual, "historial_mensual", idMesActual);
-                const datosMes = { mes: mesCierre, anio: anioCierre, ingresoNetoTotal: wiz.s1.ingTot, ingresoNominaNeto: wiz.s1.ingNom, ingresoNominaBruto: wiz.s1.ingBru, retencionIRPF: wiz.s1.irpf, retencionSS: wiz.s1.ss, otrasRetenciones: wiz.s1.otr, gastoTotal: wiz.s1.gasTot };
+                const datosMes = {
+                    mes: mesCierre,
+                    anio: anioCierre,
+                    cerradoEn: new Date().toISOString(),
+                    ingresos: ingresosMes,
+                    ingresoNetoTotal: wiz.s1.ingTot,
+                    ingresoNominaNeto: wiz.s1.ingNom,
+                    ingresoNominaBruto: wiz.s1.ingBru,
+                    retencionIRPF: wiz.s1.irpf,
+                    retencionSS: wiz.s1.ss,
+                    otrasRetenciones: wiz.s1.otr,
+                    gastoTotal: wiz.s1.gasTot
+                };
                 batch.set(histRef, datosMes);
 
-                // --- MAGIA: COMPRESIÓN ANUAL SI ES DICIEMBRE (Mes 11) ---
-                if (mesCierre === 11) {
-                    const mesesSnapshot = await getDocs(collection(db, "usuarios", uidActual, "historial_mensual"));
-                    let sumaAnual = { ...datosMes }; 
-                    mesesSnapshot.forEach(docSnap => {
-                        let d = docSnap.data();
-                        if (d.anio === anioCierre && docSnap.id !== idMesActual) {
-                            sumaAnual.ingresoNetoTotal += (d.ingresoNetoTotal || 0); sumaAnual.ingresoNominaNeto += (d.ingresoNominaNeto || 0); sumaAnual.ingresoNominaBruto += (d.ingresoNominaBruto || 0);
-                            sumaAnual.retencionIRPF += (d.retencionIRPF || 0); sumaAnual.retencionSS += (d.retencionSS || 0); sumaAnual.otrasRetenciones += (d.otrasRetenciones || 0); sumaAnual.gastoTotal += (d.gastoTotal || 0);
-                            batch.delete(docSnap.ref); 
-                        }
-                    });
-                    batch.delete(histRef); 
-                    const anualRef = doc(db, "usuarios", uidActual, "historial_anual", `anio_${anioCierre}`);
-                    batch.set(anualRef, { anio: anioCierre, ingresoNetoTotal: sumaAnual.ingresoNetoTotal, ingresoNominaNeto: sumaAnual.ingresoNominaNeto, ingresoNominaBruto: sumaAnual.ingresoNominaBruto, retencionIRPF: sumaAnual.retencionIRPF, retencionSS: sumaAnual.retencionSS, otrasRetenciones: sumaAnual.otrasRetenciones, gastoTotal: sumaAnual.gastoTotal });
-                }
-
-                // 2. Borrar movimientos del mes
-                movimientos.filter(m => new Date(m.fecha).getMonth() === mesCierre && new Date(m.fecha).getFullYear() === anioCierre).forEach(m => { batch.delete(doc(db, "usuarios", uidActual, "movimientos", m.id)); });
+                // 2. Borrar movimientos del mes ya archivados
+                movsMes.forEach(m => { batch.delete(doc(db, "usuarios", uidActual, "movimientos", m.id)); });
 
                 // 3. Reset categorías (Gastado = 0)
                 wiz.orig.cats.forEach(c => { batch.update(doc(db, "usuarios", uidActual, "categorias", c.id), { gastado: 0 }); });
@@ -872,8 +887,16 @@
                     batch.set(doc(collection(db, "usuarios", uidActual, "fondos_reservados")), { nombre: n.nombre, icono: n.icono, color: n.color, guardado: gNuevo, objetivo: n.objetivo||null, fechaPrevista: n.fechaPrevista||null });
                 });
 
-                // 6. Actualizar Totales Globales
-                batch.update(doc(db, "usuarios", uidActual), { fondosTotales: finalFtot, fondosDisponibles: finalFdis, fondosRetenidos: finalFret });
+               // 6. Actualizar Totales Globales y avanzar el periodo activo
+                const siguienteMes = mesCierre === 11 ? 0 : mesCierre + 1;
+                const siguienteAnio = mesCierre === 11 ? anioCierre + 1 : anioCierre;
+
+                batch.update(doc(db, "usuarios", uidActual), {
+                    fondosTotales: finalFtot,
+                    fondosDisponibles: finalFdis,
+                    fondosRetenidos: finalFret,
+                    periodoActivo: { mes: siguienteMes, anio: siguienteAnio }
+                });
 
                 await batch.commit();
                 document.getElementById('global-loader').style.display = 'none';
@@ -895,7 +918,18 @@
             btn.disabled=true; err.style.display='none';
 
             try {
-                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "ingreso", subtipo: t, concepto: c, importe: imp, importeBruto: bru, conceptosNomina: ck ? { irpfPorcentaje: p||null, irpfRetenido: ir||null, seguridadSocial: ss||null, otrasRetenciones: otr||null } : null, fecha: new Date().toISOString() });
+                const periodoNuevo = datosUsuario.periodoActivo || { mes: new Date().getMonth(), anio: new Date().getFullYear() };
+                const fechaIngreso = new Date(Number(periodoNuevo.anio), Number(periodoNuevo.mes), 1, 12, 0, 0).toISOString();
+
+                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), {
+                    tipo: "ingreso",
+                    subtipo: t,
+                    concepto: c,
+                    importe: imp,
+                    importeBruto: bru,
+                    conceptosNomina: ck ? { irpfPorcentaje: p||null, irpfRetenido: ir||null, seguridadSocial: ss||null, otrasRetenciones: otr||null } : null,
+                    fecha: fechaIngreso
+                });
                 
                 let monGan = Math.floor(imp / 10) * 5; let nMon = (datosUsuario.monedas||0) + monGan;
                 
