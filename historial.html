@@ -573,15 +573,21 @@
 
             let html = "";
             aniosPasados.forEach(a => {
+                const netosVal = Number(a[`netos_${a.anio}`] ?? a.ingresoNetoTotal ?? 0);
+                const brutosVal = Number(a[`brutos_${a.anio}`] ?? a.ingresoNominaBruto ?? 0);
+                const irpfVal = Number(a[`retencion_${a.anio}`] ?? a.retencionIRPF ?? 0);
+                const gastoVal = Number(a.gastoTotal ?? 0);
+                const nomNetoVal = Number(a.ingresoNominaNeto ?? 0);
+
                 html += `
                 <div class="hist-card" style="border-left: 4px solid var(--text-main);">
                     <div class="hist-card-title" style="font-size:18px;">AÑO ${a.anio}</div>
-                    <div class="hist-row"><span>Ingreso Total:</span> <b>${(a.ingresoNetoTotal||0).toFixed(2)}€</b></div>
-                    <div class="hist-row"><span>Gasto Total:</span> <b>${(a.gastoTotal||0).toFixed(2)}€</b></div>
+                    <div class="hist-row"><span>Ingreso Total (netos_${a.anio}):</span> <b>${netosVal.toFixed(2)}€</b></div>
+                    <div class="hist-row"><span>Gasto Total:</span> <b>${gastoVal.toFixed(2)}€</b></div>
                     <div style="height:1px; background:#e0e0e0; margin:3px 0;"></div>
-                    <div class="hist-row"><span>Nóminas (Neto):</span> <b>${(a.ingresoNominaNeto||0).toFixed(2)}€</b></div>
-                    <div class="hist-row"><span>Nóminas (Bruto):</span> <b>${(a.ingresoNominaBruto||0).toFixed(2)}€</b></div>
-                    <div class="hist-row"><span>IRPF Retenido:</span> <b>${(a.retencionIRPF||0).toFixed(2)}€</b></div>
+                    <div class="hist-row"><span>Nóminas (Neto):</span> <b>${nomNetoVal.toFixed(2)}€</b></div>
+                    <div class="hist-row"><span>Brutos (brutos_${a.anio}):</span> <b>${brutosVal.toFixed(2)}€</b></div>
+                    <div class="hist-row"><span>IRPF (retencion_${a.anio}):</span> <b>${irpfVal.toFixed(2)}€</b></div>
                 </div>`;
             });
             container.innerHTML = html;
@@ -750,6 +756,8 @@
             const payloadMes = {
                 mes: mesSeleccionadoIdx,
                 anio: anioActual,
+                cerradoEn: new Date().toISOString(),
+                ingresos: ingresosTemporalesMes,
                 ingresoNetoTotal,
                 ingresoNominaNeto,
                 ingresoNominaBruto,
