@@ -234,7 +234,7 @@
     
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
-        import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+       import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc, updateDoc, query, where, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyB-mVOFawjgVqHaiLO7TjY5JMaaWDjEof0",
@@ -392,19 +392,40 @@
             });
         };
 
-        window.borrarCuenta = (uid, username) => {
+       window.borrarCuenta = (uid, username) => {
+            const usuario = usuariosCache.find(x => x.id === uid);
             abrirModalConfirmacion({
                 titulo: 'Borrar cuenta',
                 icono: '⚠️',
-                mensaje: '¿Borrar por completo los datos de esta cuenta en Firestore?',
-                aviso: 'Esta acción no se puede deshacer. El borrado del usuario en Firebase Authentication requiere Admin SDK o backend.',
-                textoBoton: 'Sí, borrar cuenta',
+                mensaje: `¿Borrar datos de <b>${usuario?.correo || usuario?.email || uid}</b> en Firestore?`,
+                aviso: 'Se borrarán subcolecciones conocidas, usuarios/{uid} y nombres_usuario. El correo en Auth tendrás que quitarlo a mano en Firebase.',
+                textoBoton: 'Sí, borrar',
                 colorBoton: 'var(--color-retenidos)',
                 onConfirm: async () => {
-                    await deleteDoc(doc(db, 'usuarios', uid));
-                    if (username) {
-                        try { await deleteDoc(doc(db, 'nombres_usuario', username)); } catch (_) {}
+                    const SUBCOLECCIONES = ['categorias', 'historial_mensual'];
+
+                    for (const sub of SUBCOLECCIONES) {
+                        try {
+                            const snapSub = await getDocs(collection(db, 'usuarios', uid, sub));
+                            for (const d of snapSub.docs) {
+                                await deleteDoc(doc(db, 'usuarios', uid, sub, d.id));
+                            }
+                        } catch (_) {}
                     }
+
+                    await deleteDoc(doc(db, 'usuarios', uid));
+
+                    const qNick = query(collection(db, 'nombres_usuario'), where('uid', '==', uid));
+                    const snapNick = await getDocs(qNick);
+                    for (const d of snapNick.docs) {
+                        await deleteDoc(doc(db, 'nombres_usuario', d.id));
+                    }
+
+                    const nick = (username || usuario?.username || usuario?.usuario || '').trim().toLowerCase();
+                    if (nick) {
+                        try { await deleteDoc(doc(db, 'nombres_usuario', nick)); } catch (_) {}
+                    }
+
                     await cargarUsuarios();
                 }
             });
