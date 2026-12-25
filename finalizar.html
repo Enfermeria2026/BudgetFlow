@@ -39,6 +39,7 @@
 
         /* CONTENT AREA */
         .wizard-content { position: fixed; top: 125px; bottom: 80px; left: 50%; transform: translateX(-50%); width: 100%; max-width: 500px; overflow-y: auto; padding: 15px; box-sizing: border-box; display: none; flex-direction: column; gap: 15px; }
+        body.has-projection .wizard-content { top: 185px; }
         .wizard-content.active { display: flex; animation: fadeIn 0.4s; }
         @keyframes fadeIn { from { opacity: 0; transform: translateX(10px) translateY(-50%); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 
@@ -601,7 +602,9 @@
             else { btnN.textContent = "Siguiente"; btnN.classList.remove('btn-confirm-final'); }
 
             const proj = document.getElementById('projection-panel');
-            if (step === 1) proj.style.display = 'none'; else proj.style.display = 'flex';
+            const mostrarProj = step !== 1;
+            proj.style.display = mostrarProj ? 'flex' : 'none';
+            document.body.classList.toggle('has-projection', mostrarProj);
 
             if(step === 2) calcRenderS2();
             if(step === 3) renderS3();
