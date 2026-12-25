@@ -253,9 +253,11 @@
                     if (!usernameDoc.exists()) {
                         throw new Error("El usuario no existe.");
                     }
-                    const uid = usernameDoc.data().uid;
-                    const userDoc = await getDoc(doc(db, 'usuarios', uid));
-                    correoParaLogin = userDoc.data().correo;
+                    const dataNick = usernameDoc.data();
+                    correoParaLogin = dataNick.correo || dataNick.email;
+                    if (!correoParaLogin) {
+                        throw new Error("No se encontró el correo asociado a este usuario.");
+                    }
                 }
 
                 // Configurar persistencia según el checkbox
