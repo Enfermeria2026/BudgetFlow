@@ -859,6 +859,60 @@
                 };
                 batch.set(histRef, datosMes);
 
+                // 1b. Si cerramos diciembre (mes 11), consolidar en historial_anual/anio_XXXX y limpiar meses de ese año
+                if (mesCierre === 11) {
+                    const mesesSnap = await getDocs(collection(db, "usuarios", uidActual, "historial_mensual"));
+                    let netosAnio = 0;
+                    let brutosAnio = 0;
+                    let irpfAnio = 0;
+                    let nominaNetoAnio = 0;
+                    let ssAnio = 0;
+                    let otrasAnio = 0;
+                    let gastoAnio = 0;
+                    const refsParaBorrar = [];
+
+                    mesesSnap.forEach((docSnap) => {
+                        const d = docSnap.data();
+                        if (Number(d.anio) === anioCierre) {
+                            netosAnio += Number(d.ingresoNetoTotal) || 0;
+                            brutosAnio += Number(d.ingresoNominaBruto) || 0;
+                            irpfAnio += Number(d.retencionIRPF) || 0;
+                            nominaNetoAnio += Number(d.ingresoNominaNeto) || 0;
+                            ssAnio += Number(d.retencionSS) || 0;
+                            otrasAnio += Number(d.otrasRetenciones) || 0;
+                            gastoAnio += Number(d.gastoTotal) || 0;
+                            refsParaBorrar.push(docSnap.ref);
+                        }
+                    });
+
+                    // Incluir el mes de diciembre que acabamos de preparar en batch.set
+                    netosAnio += Number(datosMes.ingresoNetoTotal) || 0;
+                    brutosAnio += Number(datosMes.ingresoNominaBruto) || 0;
+                    irpfAnio += Number(datosMes.retencionIRPF) || 0;
+                    nominaNetoAnio += Number(datosMes.ingresoNominaNeto) || 0;
+                    ssAnio += Number(datosMes.retencionSS) || 0;
+                    otrasAnio += Number(datosMes.otrasRetenciones) || 0;
+                    gastoAnio += Number(datosMes.gastoTotal) || 0;
+
+                    const anualRef = doc(db, "usuarios", uidActual, "historial_anual", `anio_${anioCierre}`);
+                    batch.set(anualRef, {
+                        anio: anioCierre,
+                        cerradoEn: new Date().toISOString(),
+                        [`netos_${anioCierre}`]: netosAnio,
+                        [`brutos_${anioCierre}`]: brutosAnio,
+                        [`retencion_${anioCierre}`]: irpfAnio,
+                        ingresoNetoTotal: netosAnio,
+                        ingresoNominaNeto: nominaNetoAnio,
+                        ingresoNominaBruto: brutosAnio,
+                        retencionIRPF: irpfAnio,
+                        retencionSS: ssAnio,
+                        otrasRetenciones: otrasAnio,
+                        gastoTotal: gastoAnio
+                    });
+
+                    refsParaBorrar.forEach((ref) => batch.delete(ref));
+                }
+                
                 // 2. Borrar movimientos del mes ya archivados
                 movsMes.forEach(m => { batch.delete(doc(db, "usuarios", uidActual, "movimientos", m.id)); });
 
