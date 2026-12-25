@@ -922,7 +922,7 @@
             btn.disabled = true; err.style.display = 'none';
             try {
                 await updateDoc(doc(db, "usuarios", uidActual, "categorias", categoriaSeleccionada.id), { gastado: gAct + imp });
-                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "gasto", subtipo: "categoría", categoriaId: categoriaSeleccionada.id, concepto: con, importe: imp, fecha: new Date(periodoActivo.anio, periodoActivo.mes, new Date().getDate(), 12, 0, 0).toISOString()
+               await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "gasto", subtipo: "categoría", categoriaId: categoriaSeleccionada.id, concepto: con, importe: imp, fecha: new Date(periodoActivo.anio, periodoActivo.mes, new Date().getDate(), 12, 0, 0).toISOString() });
                 await updateDoc(doc(db, "usuarios", uidActual), { fondosTotales: datosUsuario.fondosTotales - imp, fondosRetenidos: datosUsuario.fondosRetenidos - aRestarRetenido, fondosDisponibles: datosUsuario.fondosDisponibles - aRestarDisponible });
                 cerrarModal('modal-add-gasto'); await recargarPantalla();
             } catch(e) { err.textContent="Error al guardar el gasto."; err.style.display='block'; }
@@ -959,7 +959,7 @@
             btn.disabled = true; err.style.display = 'none';
             try {
                 await updateDoc(doc(db, "usuarios", uidActual, "categorias", categoriaSeleccionada.id), { gastado: gAct - imp });
-                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "ingreso", subtipo: "devolución_cat", categoriaId: categoriaSeleccionada.id, concepto: con, importe: imp, fecha: new Date(periodoActivo.anio, periodoActivo.mes, new Date().getDate(), 12, 0, 0).toISOString()
+                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "ingreso", subtipo: "devolución_cat", categoriaId: categoriaSeleccionada.id, concepto: con, importe: imp, fecha: new Date(periodoActivo.anio, periodoActivo.mes, new Date().getDate(), 12, 0, 0).toISOString() });
                 await updateDoc(doc(db, "usuarios", uidActual), { fondosTotales: datosUsuario.fondosTotales + imp, fondosRetenidos: datosUsuario.fondosRetenidos + aSumarRetenido, fondosDisponibles: datosUsuario.fondosDisponibles + aSumarDisponible });
                 cerrarModal('modal-remove-gasto'); await recargarPantalla();
             } catch(e) { err.textContent="Error al retirar gasto."; err.style.display='block'; }
