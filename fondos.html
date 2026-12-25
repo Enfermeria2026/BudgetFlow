@@ -558,7 +558,9 @@
         }
 
         const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-        const fechaActualDate = new Date(); document.getElementById('header-date').textContent = `${meses[fechaActualDate.getMonth()]} ${fechaActualDate.getFullYear()}`;
+        const fechaActualDate = new Date();
+        let periodoActivo = { mes: fechaActualDate.getMonth(), anio: fechaActualDate.getFullYear() };
+        document.getElementById('header-date').textContent = `${meses[periodoActivo.mes]} ${periodoActivo.anio}`;
 
         document.querySelectorAll('a').forEach(link => {
             link.addEventListener('click', (e) => {
@@ -650,6 +652,10 @@
                 const userDoc = await userDocPromise;
                 if (userDoc.exists()) {
                     datosUsuario = userDoc.data();
+                    if (datosUsuario.periodoActivo && typeof datosUsuario.periodoActivo.mes === "number" && typeof datosUsuario.periodoActivo.anio === "number") {
+                        periodoActivo = { mes: Number(datosUsuario.periodoActivo.mes), anio: Number(datosUsuario.periodoActivo.anio) };
+                        document.getElementById('header-date').textContent = `${meses[periodoActivo.mes]} ${periodoActivo.anio}`;
+                    }
                     document.getElementById('ui-totales').textContent = (datosUsuario.fondosTotales || 0).toFixed(2) + " €";
                     document.getElementById('ui-disponibles').textContent = (datosUsuario.fondosDisponibles || 0).toFixed(2) + " €";
                     document.getElementById('ui-retenidos').textContent = (datosUsuario.fondosRetenidos || 0).toFixed(2) + " €";
@@ -1038,7 +1044,7 @@
                 let nuevoGuardado = (fondoSeleccionado.guardado||0) + imp;
                 await updateDoc(doc(db, "usuarios", uidActual, "fondos_reservados", fondoSeleccionado.id), { guardado: nuevoGuardado });
                 // Aquí el concepto se genera solo
-                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "gasto", subtipo: "fondo", fondoId: fondoSeleccionado.id, concepto: `Aportación a ${fondoSeleccionado.nombre}`, importe: imp, fecha: new Date().toISOString() });
+                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "gasto", subtipo: "fondo", fondoId: fondoSeleccionado.id, concepto: `Aportación a ${fondoSeleccionado.nombre}`, importe: imp, fecha: new Date(periodoActivo.anio, periodoActivo.mes, new Date().getDate(), 12, 0, 0).toISOString() });
                 await updateDoc(doc(db, "usuarios", uidActual), { fondosDisponibles: datosUsuario.fondosDisponibles - imp, fondosRetenidos: datosUsuario.fondosRetenidos + imp });
                 
                 cerrarModal('modal-add-dinero'); await recargarPantalla();
@@ -1066,7 +1072,7 @@
             btn.disabled=true; err.style.display='none';
             try {
                 await updateDoc(doc(db, "usuarios", uidActual, "fondos_reservados", fondoSeleccionado.id), { guardado: (fondoSeleccionado.guardado||0) - imp });
-                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "ingreso", subtipo: "devolución_fondo", fondoId: fondoSeleccionado.id, concepto: con, importe: imp, fecha: new Date().toISOString() });
+                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "ingreso", subtipo: "devolución_fondo", fondoId: fondoSeleccionado.id, concepto: con, importe: imp, fecha: new Date(periodoActivo.anio, periodoActivo.mes, new Date().getDate(), 12, 0, 0).toISOString() });
                 await updateDoc(doc(db, "usuarios", uidActual), { fondosDisponibles: datosUsuario.fondosDisponibles + imp, fondosRetenidos: datosUsuario.fondosRetenidos - imp });
                 cerrarModal('modal-remove-dinero'); await recargarPantalla();
             } catch(e) { err.textContent="Error."; err.style.display='block'; } finally { btn.disabled=false; }
@@ -1090,7 +1096,7 @@
             btn.disabled=true; err.style.display='none';
             try {
                 await updateDoc(doc(db, "usuarios", uidActual, "fondos_reservados", fondoSeleccionado.id), { guardado: (fondoSeleccionado.guardado||0) - imp });
-                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "gasto", subtipo: "fondo_gasto_real", fondoId: fondoSeleccionado.id, concepto: con, importe: imp, fecha: new Date().toISOString() });
+                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "gasto", subtipo: "fondo_gasto_real", fondoId: fondoSeleccionado.id, concepto: con, importe: imp, fecha: new Date(periodoActivo.anio, periodoActivo.mes, new Date().getDate(), 12, 0, 0).toISOString() });
                 await updateDoc(doc(db, "usuarios", uidActual), { fondosTotales: datosUsuario.fondosTotales - imp, fondosRetenidos: datosUsuario.fondosRetenidos - imp });
                 cerrarModal('modal-gasto-fondo'); await recargarPantalla();
             } catch(e) { err.textContent="Error."; err.style.display='block'; } finally { btn.disabled=false; }
