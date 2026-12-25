@@ -344,6 +344,7 @@
         });
 
         let uidActual = null; let datosUsuario = null; let listaGastos = [];
+        let periodoActivo = { mes: fechaActual.getMonth(), anio: fechaActual.getFullYear() };
 
         onAuthStateChanged(auth, async (user) => {
             if (user) { uidActual = user.uid; await recargarPantalla(); } 
@@ -404,6 +405,10 @@
                 const userDoc = await userDocPromise;
                 if (userDoc.exists()) {
                     datosUsuario = userDoc.data();
+                    if (datosUsuario.periodoActivo && typeof datosUsuario.periodoActivo.mes === "number" && typeof datosUsuario.periodoActivo.anio === "number") {
+                        periodoActivo = { mes: Number(datosUsuario.periodoActivo.mes), anio: Number(datosUsuario.periodoActivo.anio) };
+                        document.getElementById('header-date').textContent = `${meses[periodoActivo.mes]} ${periodoActivo.anio}`;
+                    }
                     document.getElementById('ui-totales').textContent = (datosUsuario.fondosTotales || 0).toFixed(2) + " €";
                     document.getElementById('ui-disponibles').textContent = (datosUsuario.fondosDisponibles || 0).toFixed(2) + " €";
                     document.getElementById('ui-retenidos').textContent = (datosUsuario.fondosRetenidos || 0).toFixed(2) + " €";
