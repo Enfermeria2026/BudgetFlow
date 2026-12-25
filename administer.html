@@ -213,6 +213,25 @@
         </div>
     </div>
 
+    <!-- MODAL CONFIRMACIÓN ACCIÓN ADMIN -->
+    <div class="modal-overlay" id="modal-confirmar-accion" style="z-index: 1200;">
+        <div class="modal-box" style="max-width: 440px;">
+            <div class="modal-head">
+                <h3 id="conf-titulo">Confirmar acción</h3>
+                <button type="button" class="btn-x" onclick="cerrarModalConfirmacion()">×</button>
+            </div>
+            <div class="modal-body" style="text-align: center; padding: 22px 20px;">
+                <div id="conf-icono" style="font-size: 40px; line-height: 1;">⚠️</div>
+                <p id="conf-mensaje" style="margin: 0; font-size: 14px; color: var(--text-main); line-height: 1.5;"></p>
+                <p id="conf-aviso" style="margin: 0; font-size: 12px; color: #7F8C8D; line-height: 1.4;"></p>
+            </div>
+            <div class="modal-foot">
+                <button type="button" class="btn-icon" onclick="cerrarModalConfirmacion()">Cancelar</button>
+                <button type="button" class="btn-danger" id="btn-confirmar-accion" style="background: var(--color-retenidos); color: #fff; padding: 9px 14px; font-size: 13px;">Confirmar</button>
+            </div>
+        </div>
+    </div>
+    
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
         import { getFirestore, collection, getDocs, doc, setDoc, deleteDoc, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
@@ -300,47 +319,91 @@
             }
         }
 
-        window.borrarTodosLosDatos = async (uid, email) => {
-            if (!confirm(`¿Resetear todos los datos de ${email} para que empiece de 0 con el tutorial?`)) return;
-            try {
-                await setDoc(doc(db, 'usuarios', uid), {
-                    nombre: usuariosCache.find(x => x.id === uid)?.nombre || '',
-                    apellidos: usuariosCache.find(x => x.id === uid)?.apellidos || '',
-                    correo: email,
-                    tutorialCompletado: 0,
-                    tutorial: 'NO REALIZADO',
-                    fondosTotales: 0,
-                    fondosDisponibles: 0,
-                    fondosRetenidos: 0,
-                    ingresos: [],
-                    presupuestos: [],
-                    gastos: [],
-                    huchas: [],
-                    fondosReservados: [],
-                    novedadesLeidas: [],
-                    resetPorAdminEn: serverTimestamp()
-                }, { merge: false });
-                alert('Datos reseteados. El usuario volverá al tutorial.');
-                await cargarUsuarios();
-            } catch (e) {
-                console.error(e);
-                alert('No se pudieron borrar los datos.');
-            }
+        let accionPendienteAdmin = null;
+
+        function abrirModalConfirmacion({ titulo, icono, mensaje, aviso, textoBoton, colorBoton, onConfirm }) {
+            accionPendienteAdmin = onConfirm;
+            document.getElementById('conf-titulo').textContent = titulo;
+            document.getElementById('conf-icono').textContent = icono;
+            document.getElementById('conf-mensaje').innerHTML = mensaje;
+            document.getElementById('conf-aviso').textContent = aviso || '';
+
+            const btn = document.getElementById('btn-confirmar-accion');
+            btn.textContent = textoBoton;
+            btn.disabled = false;
+            btn.style.background = colorBoton || 'var(--color-retenidos)';
+            btn.style.borderColor = colorBoton || 'var(--color-retenidos)';
+            btn.style.color = '#fff';
+
+            document.getElementById('modal-confirmar-accion').style.display = 'flex';
+        }
+
+        window.cerrarModalConfirmacion = () => {
+            accionPendienteAdmin = null;
+            document.getElementById('modal-confirmar-accion').style.display = 'none';
         };
 
-        window.borrarCuenta = async (uid, username) => {
-            if (!confirm('¿Borrar por completo los datos de esta cuenta en Firestore? (Nota: el Auth del usuario requiere Admin SDK/backend).')) return;
+        document.getElementById('btn-confirmar-accion').addEventListener('click', async () => {
+            if (!accionPendienteAdmin) return;
+            const btn = document.getElementById('btn-confirmar-accion');
+            btn.disabled = true;
+            btn.textContent = 'Procesando...';
             try {
-                await deleteDoc(doc(db, 'usuarios', uid));
-                if (username) {
-                    try { await deleteDoc(doc(db, 'nombres_usuario', username)); } catch (_) {}
-                }
-                alert('Datos de cuenta eliminados en Firestore.');
-                await cargarUsuarios();
-            } catch (e) {
-                console.error(e);
-                alert('No se pudo borrar la cuenta.');
+                await accionPendienteAdmin();
+                cerrarModalConfirmacion();
+            } finally {
+                btn.disabled = false;
             }
+        });
+
+        window.borrarTodosLosDatos = (uid, email) => {
+            const usuario = usuariosCache.find(x => x.id === uid);
+            abrirModalConfirmacion({
+                titulo: 'Borrar todos los datos',
+                icono: '🧹',
+                mensaje: `¿Resetear todos los datos de <b>${email}</b> para que empiece de 0 con el tutorial?`,
+                aviso: 'Se conservarán el perfil básico y el correo, pero se vaciarán saldos, movimientos y progreso.',
+                textoBoton: 'Sí, resetear datos',
+                colorBoton: '#D4AC0D',
+                onConfirm: async () => {
+                    await setDoc(doc(db, 'usuarios', uid), {
+                        nombre: usuario?.nombre || '',
+                        apellidos: usuario?.apellidos || '',
+                        correo: email,
+                        tutorialCompletado: 0,
+                        tutorial: 'NO REALIZADO',
+                        fondosTotales: 0,
+                        fondosDisponibles: 0,
+                        fondosRetenidos: 0,
+                        ingresos: [],
+                        presupuestos: [],
+                        gastos: [],
+                        huchas: [],
+                        fondosReservados: [],
+                        novedadesLeidas: [],
+                        resetPorAdminEn: serverTimestamp()
+                    }, { merge: false });
+                    await cargarUsuarios();
+                }
+            });
+        };
+
+        window.borrarCuenta = (uid, username) => {
+            abrirModalConfirmacion({
+                titulo: 'Borrar cuenta',
+                icono: '⚠️',
+                mensaje: '¿Borrar por completo los datos de esta cuenta en Firestore?',
+                aviso: 'Esta acción no se puede deshacer. El borrado del usuario en Firebase Authentication requiere Admin SDK o backend.',
+                textoBoton: 'Sí, borrar cuenta',
+                colorBoton: 'var(--color-retenidos)',
+                onConfirm: async () => {
+                    await deleteDoc(doc(db, 'usuarios', uid));
+                    if (username) {
+                        try { await deleteDoc(doc(db, 'nombres_usuario', username)); } catch (_) {}
+                    }
+                    await cargarUsuarios();
+                }
+            });
         };
 
         // --- BUZÓN DE INCIDENCIAS ---
