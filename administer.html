@@ -346,13 +346,17 @@
         document.getElementById('btn-confirmar-accion').addEventListener('click', async () => {
             if (!accionPendienteAdmin) return;
             const btn = document.getElementById('btn-confirmar-accion');
+            const textoOriginal = btn.textContent;
             btn.disabled = true;
             btn.textContent = 'Procesando...';
             try {
                 await accionPendienteAdmin();
                 cerrarModalConfirmacion();
-            } finally {
+            } catch (e) {
+                console.error('Error en acción admin:', e);
+                document.getElementById('conf-aviso').textContent = `Error (${e.code || 'firestore'}): no se pudo completar la acción.`;
                 btn.disabled = false;
+                btn.textContent = textoOriginal;
             }
         });
 
