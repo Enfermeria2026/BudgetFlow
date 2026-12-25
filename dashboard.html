@@ -589,7 +589,7 @@
                         seguridadSocial: segSocial > 0 ? segSocial : null,
                         otrasRetenciones: otrasRet > 0 ? otrasRet : null
                     } : null,
-                    fecha: new Date().toISOString()
+                    fecha: new Date(periodoActivo.anio, periodoActivo.mes, new Date().getDate(), 12, 0, 0).toISOString()
                 });
 
                 // 2. Traer los datos del usuario para actualizar los totales
@@ -653,6 +653,7 @@
         };
 
         let uidActual = null;
+        let periodoActivo = { mes: fechaActual.getMonth(), anio: fechaActual.getFullYear() };
         onAuthStateChanged(auth, async (user) => {
             if (user) {
                 uidActual = user.uid;
@@ -673,6 +674,10 @@
             const userDoc = await userDocPromise;
             if (userDoc.exists()) {
                 const data = userDoc.data();
+                if (data.periodoActivo && typeof data.periodoActivo.mes === "number" && typeof data.periodoActivo.anio === "number") {
+                    periodoActivo = { mes: Number(data.periodoActivo.mes), anio: Number(data.periodoActivo.anio) };
+                    document.getElementById('header-date').textContent = `${meses[periodoActivo.mes]} ${periodoActivo.anio}`;
+                }
                 document.getElementById('ui-totales').textContent = (data.fondosTotales || 0).toFixed(2) + " €";
                 document.getElementById('ui-disponibles').textContent = (data.fondosDisponibles || 0).toFixed(2) + " €";
                 document.getElementById('ui-retenidos').textContent = (data.fondosRetenidos || 0).toFixed(2) + " €";
@@ -797,9 +802,8 @@
         }
 
     window.calcularYRenderizarIngresosGastos = function(movs, cats, huchs, fonds) {
-            const fechaActual = new Date();
-            const mesActual = fechaActual.getMonth();
-            const anioActual = fechaActual.getFullYear();
+            const mesActual = Number(periodoActivo.mes);
+            const anioActual = Number(periodoActivo.anio);
 
             let totalIngresos = 0; let htmlIngresos = "";
             let totalGastos = 0;   let htmlGastos = "";
