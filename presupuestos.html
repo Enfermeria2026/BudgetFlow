@@ -546,7 +546,9 @@
         const app = initializeApp(firebaseConfig); const auth = getAuth(app); const db = getFirestore(app);
 
         const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-        const fechaActual = new Date(); document.getElementById('header-date').textContent = `${meses[fechaActual.getMonth()]} ${fechaActual.getFullYear()}`;
+        const fechaActual = new Date();
+        let periodoActivo = { mes: fechaActual.getMonth(), anio: fechaActual.getFullYear() };
+        document.getElementById('header-date').textContent = `${meses[periodoActivo.mes]} ${periodoActivo.anio}`;
         
         // EFECTO LOADER EN ENLACES DE NAVEGACIÓN
         document.addEventListener("DOMContentLoaded", () => {
@@ -672,6 +674,10 @@
                 const userDoc = await userDocPromise;
                 if (userDoc.exists()) {
                     datosUsuario = userDoc.data();
+                    if (datosUsuario.periodoActivo && typeof datosUsuario.periodoActivo.mes === "number" && typeof datosUsuario.periodoActivo.anio === "number") {
+                        periodoActivo = { mes: Number(datosUsuario.periodoActivo.mes), anio: Number(datosUsuario.periodoActivo.anio) };
+                        document.getElementById('header-date').textContent = `${meses[periodoActivo.mes]} ${periodoActivo.anio}`;
+                    }
                     document.getElementById('ui-totales').textContent = (datosUsuario.fondosTotales || 0).toFixed(2) + " €";
                     document.getElementById('ui-disponibles').textContent = (datosUsuario.fondosDisponibles || 0).toFixed(2) + " €";
                     document.getElementById('ui-retenidos').textContent = (datosUsuario.fondosRetenidos || 0).toFixed(2) + " €";
@@ -916,7 +922,7 @@
             btn.disabled = true; err.style.display = 'none';
             try {
                 await updateDoc(doc(db, "usuarios", uidActual, "categorias", categoriaSeleccionada.id), { gastado: gAct + imp });
-                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "gasto", subtipo: "categoría", categoriaId: categoriaSeleccionada.id, concepto: con, importe: imp, fecha: new Date().toISOString() });
+                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "gasto", subtipo: "categoría", categoriaId: categoriaSeleccionada.id, concepto: con, importe: imp, fecha: new Date(periodoActivo.anio, periodoActivo.mes, new Date().getDate(), 12, 0, 0).toISOString()
                 await updateDoc(doc(db, "usuarios", uidActual), { fondosTotales: datosUsuario.fondosTotales - imp, fondosRetenidos: datosUsuario.fondosRetenidos - aRestarRetenido, fondosDisponibles: datosUsuario.fondosDisponibles - aRestarDisponible });
                 cerrarModal('modal-add-gasto'); await recargarPantalla();
             } catch(e) { err.textContent="Error al guardar el gasto."; err.style.display='block'; }
@@ -953,7 +959,7 @@
             btn.disabled = true; err.style.display = 'none';
             try {
                 await updateDoc(doc(db, "usuarios", uidActual, "categorias", categoriaSeleccionada.id), { gastado: gAct - imp });
-                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "ingreso", subtipo: "devolución_cat", categoriaId: categoriaSeleccionada.id, concepto: con, importe: imp, fecha: new Date().toISOString() });
+                await addDoc(collection(db, "usuarios", uidActual, "movimientos"), { tipo: "ingreso", subtipo: "devolución_cat", categoriaId: categoriaSeleccionada.id, concepto: con, importe: imp, fecha: new Date(periodoActivo.anio, periodoActivo.mes, new Date().getDate(), 12, 0, 0).toISOString()
                 await updateDoc(doc(db, "usuarios", uidActual), { fondosTotales: datosUsuario.fondosTotales + imp, fondosRetenidos: datosUsuario.fondosRetenidos + aSumarRetenido, fondosDisponibles: datosUsuario.fondosDisponibles + aSumarDisponible });
                 cerrarModal('modal-remove-gasto'); await recargarPantalla();
             } catch(e) { err.textContent="Error al retirar gasto."; err.style.display='block'; }
@@ -1259,7 +1265,7 @@
                 for (let r of reubicaciones) {
                     if (r.idDestino === 'imprevisto') {
                         await addDoc(collection(db, "usuarios", uidActual, "movimientos"), {
-                            tipo: "gasto", subtipo: "imprevisto", concepto: r.concepto, importe: r.importe, fecha: new Date().toISOString()
+                            tipo: "gasto", subtipo: "imprevisto", concepto: r.concepto, importe: r.importe, fecha: new Date(periodoActivo.anio, periodoActivo.mes, new Date().getDate(), 12, 0, 0).toISOString()
                         });
                     } else {
                         const targetCat = colCategorias.find(c => c.id === r.idDestino);
