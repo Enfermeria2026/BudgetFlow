@@ -202,14 +202,14 @@
         let sesionYaActiva = false;
         let datosSesionActiva = null;
 
-        onAuthStateChanged(auth, async (user) => {
+       onAuthStateChanged(auth, async (user) => {
             if (user) {
                 try {
                     const userDoc = await getDoc(doc(db, 'usuarios', user.uid));
                     if (userDoc.exists()) {
                         const datos = userDoc.data();
                         // Solo entra directo si no tiene doble verificación activa (o si ya la pasó)
-                        if (!datos.dobleVerificacion || !datos.dobleVerificacion.activa) {
+                        if (!datos?.dobleVerificacion?.activa) {
                             sesionYaActiva = true;
                             datosSesionActiva = datos;
                         }
@@ -291,10 +291,13 @@
 
                 // Descargar ficha del usuario
                 const userDoc = await getDoc(doc(db, 'usuarios', uid));
+                if (!userDoc.exists()) {
+                    throw new Error("No se encontró el perfil de este usuario.");
+                }
                 usuarioValidado = userDoc.data();
 
                 // 2. VERIFICAR DOBLE VERIFICACIÓN
-                if (usuarioValidado.dobleVerificacion && usuarioValidado.dobleVerificacion.activa) {
+                if (usuarioValidado?.dobleVerificacion?.activa) {
                     // Configurar y mostrar el modal
                     if (usuarioValidado.dobleVerificacion.tipo === 'pin') {
                         texto2FA.textContent = "Introduce tu PIN de 6 dígitos.";
