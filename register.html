@@ -380,7 +380,7 @@
                 const userCredential = await createUserWithEmailAndPassword(auth, correo, pass);
                 const uid = userCredential.user.uid;
 
-                await setDoc(usernameRef, { uid: uid });
+                await setDoc(usernameRef, { uid: uid, correo: correo.toLowerCase() });
 
                 await setDoc(doc(db, 'usuarios', uid), {
                     nombre: nombre,
