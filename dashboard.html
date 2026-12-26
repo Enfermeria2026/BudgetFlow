@@ -814,9 +814,9 @@
             let totalIngresos = 0; let htmlIngresos = "";
             let totalGastos = 0;   let htmlGastos = "";
 
-            // --- 1. INGRESOS DEL MES ---
-            // (Filtramos ingresos y excluimos las devoluciones internas de fondos/huchas para no inflar los números)
-            const ingresosMes = movs.filter(m => m.tipo === 'ingreso' && !m.subtipo?.includes('devolución') && new Date(m.fecha).getMonth() === mesActual && new Date(m.fecha).getFullYear() === anioActual);
+           // --- 1. INGRESOS DEL MES ---
+            // Excluimos devoluciones (internas o de categoría) para no inflar ingresos
+            const ingresosMes = movs.filter(m => m.tipo === 'ingreso' && !m.subtipo?.includes('devolución') && m.subtipo !== 'devolución_cat' && new Date(m.fecha).getMonth() === mesActual && new Date(m.fecha).getFullYear() === anioActual);
             
             if (ingresosMes.length === 0) {
                 htmlIngresos = "<div style='text-align:center; padding:10px; font-size:12px; color:#7F8C8D;'>No has registrado ingresos este mes.</div>";
@@ -841,6 +841,15 @@
             let gFondos = gastosReales.filter(m => m.fondoId || m.subtipo === 'fondo_gasto_real' || m.subtipo === 'gasto_fondo');
             let gOtros = gastosReales.filter(m => !gCategorias.includes(m) && !gImprevistos.includes(m) && !gHuchas.includes(m) && !gFondos.includes(m));
 
+            // Devoluciones de gastos de categoría (retirar gasto -)
+            const devolucionesCat = movs.filter(m =>
+                m.tipo === 'ingreso' &&
+                m.subtipo === 'devolución_cat' &&
+                new Date(m.fecha).getMonth() === mesActual &&
+                new Date(m.fecha).getFullYear() === anioActual
+            );
+            const totalDevCat = devolucionesCat.reduce((acc, d) => acc + (Number(d.importe) || 0), 0);
+
             const totalImprevistos = gImprevistos.reduce((acc, item) => acc + (Number(item.importe) || 0), 0);
             const uiImprevistos = document.getElementById('ui-imprevistos');
             if (uiImprevistos) uiImprevistos.textContent = totalImprevistos.toFixed(2) + " €";
@@ -863,7 +872,24 @@
             };
 
             // Pintamos los bloques
-            htmlGastos += generarBloque("Gastos en Categorías", "🏠", gCategorias);
+            if (gCategorias.length > 0 || totalDevCat > 0) {
+                const sumaCatBruta = gCategorias.reduce((acc, g) => acc + (Number(g.importe) || 0), 0);
+                const sumaCatNeta = Math.max(0, sumaCatBruta - totalDevCat);
+                let listaCatHtml = "";
+                gCategorias.forEach(g => {
+                    listaCatHtml += `<div class="breakdown-item" style="padding-left:15px; border-bottom:none; padding-top:2px; padding-bottom:2px; font-size:12px; color:#7F8C8D;"><span>- ${g.concepto}</span> <b>${Number(g.importe).toFixed(2)}€</b></div>`;
+                });
+                if (totalDevCat > 0) {
+                    listaCatHtml += `<div class="breakdown-item" style="padding-left:15px; border-bottom:none; padding-top:2px; padding-bottom:2px; font-size:12px; color:var(--color-disponibles);"><span>+ Devoluciones / retiros</span> <b>-${totalDevCat.toFixed(2)}€</b></div>`;
+                }
+                totalGastos += sumaCatNeta;
+                htmlGastos += `
+                    <div style="font-weight:bold; margin-top:10px; color:var(--text-main); display:flex; justify-content:space-between; border-bottom: 1px solid #eee; padding-bottom:4px; margin-bottom:4px;">
+                        <span>🏠 Gastos en Categorías</span> <span>-${sumaCatNeta.toFixed(2)}€</span>
+                    </div>
+                    ${listaCatHtml}
+                `;
+            }
             htmlGastos += generarBloque("Gastos Imprevistos", "🧾", gImprevistos);
             htmlGastos += generarBloque("Gastos de Huchas", "🐖", gHuchas);
             htmlGastos += generarBloque("Gastos de Fondos", "🏦", gFondos);
