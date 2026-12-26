@@ -461,6 +461,7 @@
             const movsMes = movimientos.filter(m => new Date(m.fecha).getMonth() === mesActual && new Date(m.fecha).getFullYear() === anioActual);
             let devCatMes = 0;
 
+            const movsIngresosMes = movsMes.filter(m => m.tipo === 'ingreso' && !m.subtipo?.includes('devolución') && m.subtipo !== 'devolución_cat');
             movsMes.forEach(m => {
                 if (m.tipo === 'ingreso' && m.subtipo === 'devolución_cat') {
                     devCatMes += (Number(m.importe) || 0);
