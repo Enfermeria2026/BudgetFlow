@@ -437,9 +437,12 @@
             let gasTotal = 0; let gasCat = 0; let gasImp = 0; let gasHuc = 0; let gasFon = 0;
 
             const movsMes = movimientos.filter(m => new Date(m.fecha).getMonth() === mesActual && new Date(m.fecha).getFullYear() === anioActual);
+            let devCatMes = 0;
 
             movsMes.forEach(m => {
-                if (m.tipo === 'ingreso' && !m.subtipo?.includes('devolución')) {
+                if (m.tipo === 'ingreso' && m.subtipo === 'devolución_cat') {
+                    devCatMes += (Number(m.importe) || 0);
+                } else if (m.tipo === 'ingreso' && !m.subtipo?.includes('devolución')) {
                     ingNetoTotal += m.importe;
                     if (m.subtipo === 'Nómina de trabajo' || m.subtipo === 'Ingreso autónomo') {
                         ingNetoOficial += m.importe;
@@ -462,6 +465,12 @@
                     }
                 }
             });
+
+            if (devCatMes > 0) {
+                const ajusteCat = Math.min(gasCat, devCatMes);
+                gasCat -= ajusteCat;
+                gasTotal = Math.max(0, gasTotal - ajusteCat);
+            }
 
             document.getElementById('ing-total-neto').textContent = ingNetoTotal.toFixed(2) + "€";
             document.getElementById('ing-neto-oficial').textContent = ingNetoOficial.toFixed(2) + "€";
