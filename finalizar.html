@@ -355,16 +355,18 @@
             <div class="field-wrapper"><label>Importe neto *</label><input type="number" id="ing-importe" placeholder="0.00" min="0.01" step="0.01"></div>
             <div class="field-wrapper"><label>Importe bruto (Opcional)</label><input type="number" id="ing-bruto" placeholder="0.00" min="0" step="0.01"></div>
             
-            <div style="display:flex; align-items:center; gap:8px; margin-top:10px;">
-                <input type="checkbox" id="check-nomina" style="width:18px; height:18px;" onchange="document.getElementById('bloque-nomina').style.display=this.checked?'flex':'none';">
-                <label for="check-nomina" style="font-size: 13px;">Rellenar retenciones (IRPF, SS...)</label>
-            </div>
-            <div id="bloque-nomina" style="display: none; flex-direction: column; gap: 8px; margin-top: 10px; padding: 10px; background: #f9f9f9; border-radius: 8px; border: 1px solid #eee;">
-                <div class="field-wrapper"><label>% IRPF aplicado</label><input type="number" id="ing-irpf-pct" step="0.01"></div>
-                <div class="field-wrapper"><label>IRPF retenido (€)</label><input type="number" id="ing-irpf-eur" step="0.01"></div>
-                <div class="field-wrapper"><label>Seg. Social (€)</label><input type="number" id="ing-ss" step="0.01"></div>
-                <div class="field-wrapper"><label>Otras Ret. (€)</label><input type="number" id="ing-otras" step="0.01"></div>
-            </div>
+           <div style="display:flex; align-items:center; gap:8px; margin-top:10px;">
+              <input type="checkbox" id="check-nomina" style="width:18px; height:18px;" onchange="toggleBloqueNominaFinalizar()">
+              <label for="check-nomina" style="font-size: 13px; font-weight:bold;">Rellenar conceptos de nómina</label>
+          </div>
+          <div id="bloque-nomina" style="display: none; flex-direction: column; gap: 8px; margin-top: 10px; padding: 10px; background: #f9f9f9; border-radius: 8px; border: 1px solid #eee;">
+              <div class="field-wrapper"><label>Importe bruto *</label><input type="number" id="ing-bruto" placeholder="0.00" min="0.01" step="0.01" oninput="actualizarRetencionTotalFinalizar()"></div>
+              <div class="field-wrapper"><label>% IRPF aplicado *</label><input type="number" id="ing-irpf-pct" step="0.01"></div>
+              <div class="field-wrapper"><label>IRPF retenido (€) *</label><input type="number" id="ing-irpf-eur" step="0.01" oninput="actualizarRetencionTotalFinalizar()"></div>
+              <div class="field-wrapper"><label>Retenciones Seg. Social (Desempleo, Formación, etc.) (€) *</label><input type="number" id="ing-ss" step="0.01" oninput="actualizarRetencionTotalFinalizar()"></div>
+              <div class="field-wrapper"><label>Otras retenciones (€) *</label><input type="number" id="ing-otras" step="0.01" oninput="actualizarRetencionTotalFinalizar()"></div>
+              <div class="field-wrapper"><label>Retención total:</label><input type="text" id="ing-retencion-total" value="0.00 €" readonly style="font-weight:bold; background:#EEF2F5;"></div>
+          </div>
 
             <p id="err-ing" style="color:var(--color-retenidos); font-size:12px; font-weight:bold; display:none; text-align:center;"></p>
             <div class="btn-row">
@@ -964,14 +966,60 @@
 
         // --- PRIMER INGRESO ---
         window.mostrarModalPrimerIngreso = () => { document.getElementById('welcome-screen').style.display = 'none'; abrirModal('modal-primer-ingreso'); };
+        window.actualizarRetencionTotalFinalizar = function() {
+          const ir = parseFloat(document.getElementById('ing-irpf-eur').value) || 0;
+          const ss = parseFloat(document.getElementById('ing-ss').value) || 0;
+          const otr = parseFloat(document.getElementById('ing-otras').value) || 0;
+          const el = document.getElementById('ing-retencion-total');
+          if (el) el.value = (ir + ss + otr).toFixed(2) + " €";
+      };
+      window.toggleBloqueNominaFinalizar = function() {
+          const ck = document.getElementById('check-nomina').checked;
+          document.getElementById('bloque-nomina').style.display = ck ? 'flex' : 'none';
+          window.actualizarRetencionTotalFinalizar();
+      };
         
         window.guardarPrimerIngreso = async () => {
             const btn = document.getElementById('btn-g-ing'); const err = document.getElementById('err-ing');
             const imp = parseFloat(document.getElementById('ing-importe').value); const t = document.getElementById('ing-tipo').value; const c = document.getElementById('ing-concepto').value.trim();
-            const bru = parseFloat(document.getElementById('ing-bruto').value)||null; const ck = document.getElementById('check-nomina').checked;
-            const p = ck?(parseFloat(document.getElementById('ing-irpf-pct').value)||0):0; const ir = ck?(parseFloat(document.getElementById('ing-irpf-eur').value)||0):0; const ss = ck?(parseFloat(document.getElementById('ing-ss').value)||0):0; const otr = ck?(parseFloat(document.getElementById('ing-otras').value)||0):0;
+            const ck = document.getElementById('check-nomina').checked;
+          const brutoRaw = document.getElementById('ing-bruto').value;
+          const bru = brutoRaw !== "" ? parseFloat(brutoRaw) : null;
+          const pRaw = document.getElementById('ing-irpf-pct').value;
+          const irRaw = document.getElementById('ing-irpf-eur').value;
+          const ssRaw = document.getElementById('ing-ss').value;
+          const otrRaw = document.getElementById('ing-otras').value;
 
-            if(isNaN(imp)||imp<=0||!t||!c) { err.textContent="Rellena los campos obligatorios."; err.style.display='block'; return; }
+          const p = parseFloat(pRaw);
+          const ir = parseFloat(irRaw);
+          const ss = parseFloat(ssRaw);
+          const otr = parseFloat(otrRaw);
+
+          if (isNaN(imp) || imp <= 0 || !t || !c) {
+              err.textContent = "Rellena los campos obligatorios.";
+              err.style.display = 'block';
+              return;
+          }
+          if (ck) {
+              if (
+                  brutoRaw === "" || isNaN(bru) || bru <= 0 ||
+                  pRaw === "" || isNaN(p) ||
+                  irRaw === "" || isNaN(ir) ||
+                  ssRaw === "" || isNaN(ss) ||
+                  otrRaw === "" || isNaN(otr)
+              ) {
+                  err.textContent = "Completa todos los campos de nómina (Bruto, % IRPF, IRPF retenido, Seg. Social y Otras retenciones).";
+                  err.style.display = 'block';
+                  return;
+              }
+              const totalRet = ir + ss + otr;
+              const diff = bru - imp;
+              if (Math.abs(totalRet - diff) > 0.02) {
+                  err.textContent = `Error: Retención total (${totalRet.toFixed(2)}€) debe ser igual a Bruto - Neto (${diff.toFixed(2)}€).`;
+                  err.style.display = 'block';
+                  return;
+              }
+          }
             btn.disabled=true; err.style.display='none';
 
             try {
