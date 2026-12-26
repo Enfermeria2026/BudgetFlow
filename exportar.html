@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BudgetFlow - Exportar Datos</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <style>
+        :root {
+            --bg-color: #F4F6F9; --text-main: #2C3E50;
+            --color-disponibles: #27AE60; --color-retenidos: #E74C3C;
+            --color-totales: #D4AC0D; --card-bg: #FFFFFF; --nav-bg: #FFFFFF;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color); margin: 0; padding: 0; color: var(--text-main);
+            height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center;
+        }
+        button, a, .info-icon, .action-btn { -webkit-tap-highlight-color: transparent; outline: none; }
+
+        /* LOADER GLOBAL */
+        #global-loader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: var(--bg-color); z-index: 99999;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .spinner { width: 50px; height: 50px; border: 5px solid #E5E7E9; border-top: 5px solid var(--color-disponibles); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* HEADER FIJO SUPERIOR */
+        .top-header {
+            position: fixed; top: 0; left: 0; width: 100%; height: 60px;
+            background-color: var(--bg-color); z-index: 100;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; box-sizing: border-box;
+        }
+        .menu-btn { font-size: 28px; cursor: pointer; border: none; background: none; color: var(--text-main); padding: 0; }
+        .header-logo { display: flex; align-items: center; gap: 5px; font-size: 22px; font-weight: bold; }
+        .header-logo img { width: 40px; height: auto; }
+        .header-date { font-size: 15px; font-weight: bold; color: var(--text-main); }
+
+        /* SIDEBAR */
+        .sidebar-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 999; display: none; }
+        .sidebar { position: fixed; top: 0; left: -300px; width: 280px; height: 100%; background-color: var(--card-bg); z-index: 1000; transition: left 0.3s ease; box-shadow: 2px 0 10px rgba(0,0,0,0.1); overflow-y: auto; display: flex; flex-direction: column; }
+        .sidebar.open { left: 0; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid #E5E7E9; display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: bold; }
+        .sidebar-header img { width: 40px; }
+        .sidebar-menu { list-style: none; padding: 0; margin: 0; }
+        .sidebar-menu a { display: flex; align-items: center; gap: 15px; padding: 15px 20px; text-decoration: none; color: var(--text-main); font-size: 15px; font-weight: 500; border-bottom: 1px solid #F4F6F9; }
+        .sidebar-menu a:hover, .sidebar-menu a.active { background-color: #F8F9F9; color: var(--color-disponibles); font-weight: bold; border-left: 4px solid var(--color-disponibles); padding-left: 16px; }
+        .sidebar-icon { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; color: var(--text-main); }
+        .sidebar-icon svg, .nav-icon svg { width: 22px; height: 22px; display: block; flex-shrink: 0; }
+
+        /* TÍTULO FIJO */
+        .fixed-top-section {
+            position: fixed; top: 60px; left: 0; width: 100%; height: 50px;
+            background-color: var(--bg-color); z-index: 50;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .page-title { font-size: 18px; font-weight: bold; color: var(--text-main); text-transform: uppercase; margin: 0; letter-spacing: 1px; }
+
+        /* CONTENEDOR */
+        .page-content {
+            position: fixed; top: 110px; bottom: 70px; left: 50%; transform: translateX(-50%);
+            width: 100%; max-width: 500px; overflow-y: auto; padding: 0 15px 25px 15px; box-sizing: border-box;
+            display: flex; flex-direction: column; gap: 18px;
+        }
+        .summary-card { background: var(--card-bg); border-radius: 12px; border: 1px solid #E5E7E9; box-shadow: 0 2px 8px rgba(0,0,0,0.03); padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+        .summary-header { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: bold; border-bottom: 2px solid #F4F6F9; padding-bottom: 10px; }
+        .field-group { display: flex; flex-direction: column; gap: 6px; }
+        .field-group label { font-size: 13px; font-weight: bold; color: var(--text-main); }
+        .field-group select { padding: 12px; border: 1px solid #D5D8DC; border-radius: 10px; font-size: 14px; width: 100%; box-sizing: border-box; background: #FFFFFF; color: var(--text-main); font-weight: 600; }
+
+        .resumen-box { background: #F8F9F9; border-left: 4px solid var(--color-disponibles); padding: 12px 14px; border-radius: 8px; font-size: 13px; color: #555; line-height: 1.5; }
+        .opts-box { display: flex; flex-direction: column; gap: 9px; }
+        .chk-row { display: flex; align-items: flex-start; gap: 9px; font-size: 13px; color: var(--text-main); cursor: pointer; line-height: 1.35; }
+        .chk-row input { width: 17px; height: 17px; margin-top: 1px; accent-color: var(--color-disponibles); flex-shrink: 0; }
+
+        .grid-meses { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+        .chip-chk { display: flex; align-items: center; gap: 6px; font-size: 12px; background: #F4F6F9; padding: 8px; border-radius: 8px; border: 1px solid #E5E7E9; cursor: pointer; font-weight: 600; }
+        .chip-chk input { accent-color: var(--color-disponibles); }
+
+        .btn-pdf { background: var(--text-main); color: #FFFFFF; border: none; padding: 15px; border-radius: 12px; font-size: 15px; font-weight: bold; cursor: pointer; width: 100%; text-transform: uppercase; letter-spacing: 0.8px; box-shadow: 0 4px 12px rgba(44,62,80,0.18); }
+        .btn-pdf:disabled { background: #95A5A6; cursor: not-allowed; }
+        .err-msg { color: var(--color-retenidos); font-size: 13px; font-weight: bold; text-align: center; display: none; margin: 0; }
+
+        /* BARRA INFERIOR */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; height: 70px; background-color: var(--nav-bg); box-shadow: 0 -2px 10px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; z-index: 100; }
+        .nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-decoration: none; color: #7F8C8D; font-size: 11px; font-weight: bold; }
+        .nav-item.active { color: var(--color-disponibles); }
+        .nav-icon { width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; color: var(--text-main); }
+        .nav-item.active .nav-icon { color: var(--color-disponibles); transform: scale(1.1); }
+
+        /* PLANTILLA PDF */
+        .pdf-stage { position: fixed; left: -9999px; top: 0; width: 794px; background: #FFFFFF; }
+        .pdf-doc { padding: 26px; font-family: 'Segoe UI', Tahoma, sans-serif; color: #2C3E50; background: #FFFFFF; }
+        .pdf-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #27AE60; padding-bottom: 14px; margin-bottom: 20px; }
+        .pdf-brand { display: flex; align-items: center; gap: 10px; }
+        .pdf-brand img { width: 38px; height: auto; }
+        .pdf-title { font-size: 22px; font-weight: 800; }
+        .pdf-sub { font-size: 12px; color: #7F8C8D; }
+        .pdf-section-title { font-size: 15px; font-weight: 700; margin: 16px 0 10px 0; color: #2C3E50; border-left: 4px solid #27AE60; padding-left: 8px; }
+        .pdf-card { border: 1px solid #E5E7E9; border-radius: 10px; padding: 12px 14px; margin-bottom: 9px; background: #FAFBFD; page-break-inside: avoid; }
+        .pdf-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 8px; }
+        .pdf-table th { background: #2C3E50; color: #FFFFFF; padding: 8px; text-align: left; }
+        .pdf-table th.num, .pdf-table td.num { text-align: right; }
+        .pdf-table td { padding: 8px; border-bottom: 1px solid #E5E7E9; vertical-align: top; }
+        .pdf-summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 16px; background: #F4F6F9; border-radius: 10px; padding: 14px; margin-top: 14px; font-size: 13px; page-break-inside: avoid; }
+    </style>
+</head>
+<body>
+
+    <div id="global-loader"><div class="spinner"></div></div>
+
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleMenu()"></div>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header"><img src="logo.png" alt="Logo" onerror="this.style.display='none'"> BudgetFlow</div>
+        <ul class="sidebar-menu">
+            <li><a href="dashboard.html"><span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></span> Dashboard</a></li>
+            <li><a href="presupuestos.html"><span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg></span> Presupuestos</a></li>
+            <li><a href="gastos.html"><span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2V2l-2 2-2-2-2 2-2-2-2 2-2-2-2 2Z"></path></svg></span> Gastos imprevistos</a></li>
+            <li><a href="fondos.html"><span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="21" width="18" height="2"></rect><path d="M3 7l9-5 9 5v2H3V7z"></path></svg></span> Fondos reservados</a></li>
+            <li><a href="huchas.html"><span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg></span> Huchas de ahorro</a></li>
+            <li><a href="tienda.html"><span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path></svg></span> Tienda de la app</a></li>
+            <li><a href="historial.html"><span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect></svg></span> Historial mensual</a></li>
+            <li><a href="exportar.html" class="active"><span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg></span> Exportar datos</a></li>
+            <li><a href="configuracion.html"><span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle></svg></span> Configuración</a></li>
+            <li><a href="ayuda.html"><span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle></svg></span> Centro de ayuda</a></li>
+            <li><a href="#" onclick="cerrarSesion()"><span class="sidebar-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path></svg></span> Cerrar sesión</a></li>
+        </ul>
+    </aside>
+
+    <header class="top-header">
+        <button class="menu-btn" onclick="toggleMenu()">☰</button>
+        <div class="header-logo"><img src="logo.png" alt="Logo" onerror="this.style.display='none'"> <span style="color:#000;">Budget</span><span style="color:var(--color-disponibles);">Flow</span></div>
+        <div class="header-date" id="header-date">Mes Año</div>
+    </header>
+
+    <div class="fixed-top-section">
+        <h1 class="page-title">Exportar PDF</h1>
+    </div>
+
+    <main class="page-content">
+        <div class="summary-card">
+            <div class="summary-header" style="color:var(--text-main);">Configura tu informe</div>
+
+            <div class="field-group">
+                <label for="exp-alcance">¿Qué datos deseas exportar?</label>
+                <select id="exp-alcance" onchange="actualizarOpcionesExportacion()">
+                    <option value="mes_actual">Datos del mes actual</option>
+                    <option value="anio_actual">Datos del año actual</option>
+                    <option value="meses_especificos">Seleccionar meses exactos del año actual</option>
+                    <option value="otros_anos">Datos de otros años registrados</option>
+                </select>
+            </div>
+
+            <div id="exp-resumen-box" class="resumen-box"></div>
+
+            <!-- MES ACTUAL -->
+            <div id="opts-mes-actual" class="opts-box">
+                <label class="chk-row">
+                    <input type="checkbox" id="chk-mes-gas-total" onchange="actualizarResumenExportacion()">
+                    <span>Incluir gastos totales del mes</span>
+                </label>
+                <label class="chk-row">
+                    <input type="checkbox" id="chk-mes-gas-desglose" onchange="actualizarResumenExportacion()">
+                    <span>Incluir desglose de gastos (categorías, fondos, huchas e imprevistos)</span>
+                </label>
+            </div>
+
+            <!-- AÑO ACTUAL / MESES ESPECÍFICOS -->
+            <div id="opts-anio-meses" class="opts-box" style="display:none;">
+                <div id="bloque-selector-meses" style="display:none; flex-direction:column; gap:6px;">
+                    <label style="font-size:12px; font-weight:bold;">Elige los meses del año actual:</label>
+                    <div id="grid-chk-meses" class="grid-meses"></div>
+                </div>
+                <label class="chk-row">
+                    <input type="checkbox" id="chk-anio-detalle-ingresos" onchange="actualizarResumenExportacion()">
+                    <span>Ver todos los ingresos desglosados por mes (con resumen final del año)</span>
+                </label>
+                <label class="chk-row">
+                    <input type="checkbox" id="chk-anio-gastos-balance" onchange="actualizarResumenExportacion()">
+                    <span>Ver gastos totales por mes y balance (solo meses con gastos registrados)</span>
+                </label>
+            </div>
+
+            <!-- OTROS AÑOS -->
+            <div id="opts-otros-anos" class="opts-box" style="display:none;">
+                <label style="font-size:12px; font-weight:bold;">Selecciona uno o más años:</label>
+                <div id="grid-chk-anos" style="display:flex; flex-wrap:wrap; gap:8px;"></div>
+            </div>
+
+            <p id="exp-error" class="err-msg"></p>
+            <button id="btn-generar-pdf" class="btn-pdf" onclick="generarPDFExportacion()">Generar y descargar PDF</button>
+        </div>
+    </main>
+
+    <nav class="bottom-nav">
+        <a href="huchas.html" class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg></span>Huchas</a>
+        <a href="fondos.html" class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="21" width="18" height="2"></rect><path d="M3 7l9-5 9 5v2H3V7z"></path></svg></span>Fondos</a>
+        <a href="dashboard.html" class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg></span>Dashboard</a>
+        <a href="presupuestos.html" class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path></svg></span>Presupuestos</a>
+        <a href="gastos.html" class="nav-item"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 2v20l2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2V2l-2 2-2-2-2 2-2-2-2 2-2-2-2 2Z"></path></svg></span>Gastos</a>
+    </nav>
+
+    <div class="pdf-stage">
+        <div id="pdf-plantilla-export" class="pdf-doc"></div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js";
+        import { getFirestore, collection, getDocs, doc, getDoc } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
+
+        const firebaseConfig = { apiKey: "AIzaSyB-mVOFawjgVqHaiLO7TjY5JMaaWDjEof0", authDomain: "budgetflow-a1f80.firebaseapp.com", projectId: "budgetflow-a1f80", storageBucket: "budgetflow-a1f80.firebasestorage.app", messagingSenderId: "29395070663", appId: "1:29395070663:web:16e9db163af21b44e718e2", measurementId: "G-L7TQ65BLBH" };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const mesesStr = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+        const mesesLargos = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+        const hoy = new Date();
+        let mesActual = hoy.getMonth();
+        let anioActual = hoy.getFullYear();
+
+        let movimientosActualesDb = [];
+        let historialMesesDb = [];
+        let historialAniosDb = [];
+
+        window.toggleMenu = function() {
+            const sb = document.getElementById('sidebar');
+            const ov = document.getElementById('sidebar-overlay');
+            const open = sb.classList.contains('open');
+            sb.classList.toggle('open', !open);
+            ov.style.display = open ? 'none' : 'block';
+        };
+        window.cerrarSesion = function() { signOut(auth).then(() => { window.location.href = 'index.html'; }); };
+
+        const tieneGastoValido = (g) => {
+            if (g === "N/C" || g === "N/A" || g === null || g === undefined) return false;
+            const n = Number(g);
+            return !isNaN(n) && n > 0;
+        };
+
+      function construirMesActualEnVivo() {
+          const movsMes = movimientosActualesDb.filter(m =>
+              new Date(m.fecha).getMonth() === Number(mesActual) &&
+              new Date(m.fecha).getFullYear() === Number(anioActual)
+          );
+
+          const ingresos = movsMes
+              .filter(m => m.tipo === 'ingreso' && !m.subtipo?.includes('devolución') && m.subtipo !== 'devolución_cat')
+              .map(m => ({
+                  concepto: m.concepto || m.subtipo || "Ingreso",
+                  tipo: m.subtipo || "Ingreso",
+                  importeNeto: Number(m.importe) || 0,
+                  importeBruto: m.importeBruto != null ? Number(m.importeBruto) : null,
+                  irpfPorcentaje: m.conceptosNomina?.irpfPorcentaje ?? null,
+                  irpfRetenido: m.conceptosNomina?.irpfRetenido ?? null,
+                  segSocial: m.conceptosNomina?.seguridadSocial ?? 0,
+                  otrasRetenciones: m.conceptosNomina?.otrasRetenciones ?? 0
+              }));
+
+          let gastoTotal = 0;
+          let devCat = 0;
+          movsMes.forEach(m => {
+              if (m.tipo === 'ingreso' && m.subtipo === 'devolución_cat') {
+                  devCat += Number(m.importe) || 0;
+              } else if (m.tipo === 'gasto' && !['fondo', 'hucha', 'reubicacion'].includes(m.subtipo)) {
+                  gastoTotal += Number(m.importe) || 0;
+              }
+          });
+          gastoTotal = Math.max(0, gastoTotal - devCat);
+
+          return {
+              mes: Number(mesActual),
+              anio: Number(anioActual),
+              ingresos,
+              gastoTotal,
+              esMesEnCurso: true
+          };
+      }
+
+        onAuthStateChanged(auth, async (user) => {
+            if (!user) { window.location.href = 'index.html'; return; }
+            try {
+                const uid = user.uid;
+                const uSnap = await getDoc(doc(db, "usuarios", uid));
+                if (uSnap.exists()) {
+                    const p = uSnap.data().periodoActivo;
+                    if (p && typeof p.mes === "number" && typeof p.anio === "number") {
+                        mesActual = Number(p.mes);
+                        anioActual = Number(p.anio);
+                    }
+                }
+                document.getElementById('header-date').textContent = `${mesesStr[mesActual]} ${anioActual}`;
+
+                const [qsMovs, qsMeses, qsAnios] = await Promise.all([
+                    getDocs(collection(db, "usuarios", uid, "movimientos")),
+                    getDocs(collection(db, "usuarios", uid, "historial_mensual")),
+                    getDocs(collection(db, "usuarios", uid, "historial_anual"))
+                ]);
+                movimientosActualesDb = qsMovs.docs.map(d => ({ id: d.id, ...d.data() }));
+                historialMesesDb = qsMeses.docs.map(d => d.data());
+                historialAniosDb = qsAnios.docs.map(d => d.data());
+
+                pintarCheckboxesMeses();
+                pintarCheckboxesAnios();
+                actualizarOpcionesExportacion();
+            } catch (e) {
+                console.error("Error cargando datos de exportación:", e);
+            } finally {
+                document.getElementById('global-loader').style.display = 'none';
+            }
+        });
+
+        function pintarCheckboxesMeses() {
+            const grid = document.getElementById('grid-chk-meses');
+            grid.innerHTML = mesesLargos.map((m, idx) => `
+                <label class="chip-chk"><input type="checkbox" class="chk-mes-exp" value="${idx}" onchange="actualizarResumenExportacion()"> ${m.slice(0, 3)}</label>
+            `).join('');
+        }
+
+        function pintarCheckboxesAnios() {
+            const grid = document.getElementById('grid-chk-anos');
+            const anios = historialAniosDb
+                .map(a => Number(a.anio))
+                .filter(a => !isNaN(a) && a !== Number(anioActual))
+                .sort((a, b) => b - a);
+
+            grid.innerHTML = anios.length
+                ? anios.map(a => `<label class="chip-chk"><input type="checkbox" class="chk-anio-exp" value="${a}" onchange="actualizarResumenExportacion()"> Año ${a}</label>`).join('')
+                : `<span style="font-size:12px; color:#7F8C8D;">No hay otros años registrados.</span>`;
+        }
+
+        window.actualizarOpcionesExportacion = function() {
+            const alcance = document.getElementById('exp-alcance').value;
+            document.getElementById('opts-mes-actual').style.display = alcance === 'mes_actual' ? 'flex' : 'none';
+            document.getElementById('opts-anio-meses').style.display = (alcance === 'anio_actual' || alcance === 'meses_especificos') ? 'flex' : 'none';
+            document.getElementById('bloque-selector-meses').style.display = alcance === 'meses_especificos' ? 'flex' : 'none';
+            document.getElementById('opts-otros-anos').style.display = alcance === 'otros_anos' ? 'flex' : 'none';
+            document.getElementById('exp-error').style.display = 'none';
+            actualizarResumenExportacion();
+        };
+
+        window.actualizarResumenExportacion = function() {
+            const alcance = document.getElementById('exp-alcance').value;
+            const box = document.getElementById('exp-resumen-box');
+            if (alcance === 'mes_actual') {
+                const extras = [];
+                if (document.getElementById('chk-mes-gas-total').checked) extras.push("gastos totales");
+                if (document.getElementById('chk-mes-gas-desglose').checked) extras.push("desglose de gastos (categorías, fondos, huchas e imprevistos)");
+                box.innerHTML = `<b>Resumen del PDF:</b> Verás cada ingreso realizado en <b>${mesesLargos[mesActual]} ${anioActual}</b> uno por uno con todos sus detalles hasta el momento` + (extras.length ? `, además de <b>${extras.join(" y ")}</b>.` : ".");
+            } else if (alcance === 'anio_actual' || alcance === 'meses_especificos') {
+                const base = alcance === 'anio_actual' ? `cada mes de <b>${anioActual}</b> (incluido ${mesesLargos[mesActual]} en curso)` : `los meses seleccionados de <b>${anioActual}</b>`;
+                const extras = [];
+                if (document.getElementById('chk-anio-detalle-ingresos').checked) extras.push("todos los ingresos desglosados por mes y resumen anual");
+                if (document.getElementById('chk-anio-gastos-balance').checked) extras.push("gastos por mes y balance (excluyendo meses con 0 o N/A)");
+                box.innerHTML = `<b>Resumen del PDF:</b> Ingresos agrupados de ${base} (IRPF retenido, otras retenciones, total retenido y neto)` + (extras.length ? `, más <b>${extras.join(" y ")}</b>.` : ".");
+            } else {
+                box.innerHTML = `<b>Resumen del PDF:</b> Ficha anual resumida (sin gastos ni desgloses) para los años elegidos: total brutos, IRPF retenido total, Seg. Social total, otras retenciones totales, total retenido y neto total.`;
+            }
+        };
+
+        function calcularMetricasMes(m) {
+            const ingresos = Array.isArray(m.ingresos) ? m.ingresos : [];
+            let neto = 0, bruto = 0, irpf = 0, ss = 0, otras = 0;
+            if (ingresos.length > 0) {
+                ingresos.forEach(i => {
+                    neto += Number(i.importeNeto ?? i.importe ?? 0) || 0;
+                    bruto += Number(i.importeBruto ?? 0) || 0;
+                    irpf += Number(i.irpfRetenido ?? i.irpfEur ?? 0) || 0;
+                    ss += Number(i.segSocial ?? 0) || 0;
+                    otras += Number(i.otrasRetenciones ?? i.otrasRet ?? 0) || 0;
+                });
+            } else {
+                neto = Number(m.ingresoNetoTotal) || 0;
+                bruto = Number(m.ingresoNominaBruto) || 0;
+                irpf = Number(m.retencionIRPF) || 0;
+                ss = Number(m.retencionSS) || 0;
+                otras = Number(m.otrasRetenciones) || 0;
+            }
+            const gastoValido = tieneGastoValido(m.gastoTotal);
+            return { mes: Number(m.mes), ingresos, neto, bruto, irpf, ss, otras, totalRet: irpf + ss + otras, gastoValido, gasto: gastoValido ? Number(m.gastoTotal) : 0 };
+        }
+
+        function cabeceraPdf(subtitulo) {
+            return `<div class="pdf-header">
+                <div class="pdf-brand"><img src="logo.png" onerror="this.style.display='none'"><div><div class="pdf-title">Budget<span style="color:#27AE60;">Flow</span></div><div class="pdf-sub">${subtitulo}</div></div></div>
+                <div class="pdf-sub">${new Date().toLocaleDateString('es-ES')}</div>
+            </div>`;
+        }
+
+        window.generarPDFExportacion = async function() {
+            const alcance = document.getElementById('exp-alcance').value;
+            const err = document.getElementById('exp-error');
+            const btn = document.getElementById('btn-generar-pdf');
+            err.style.display = 'none';
+
+            let html = "";
+            if (alcance === 'mes_actual') {
+                const movsMes = movimientosActualesDb.filter(m => new Date(m.fecha).getMonth() === mesActual && new Date(m.fecha).getFullYear() === anioActual);
+                const ingresos = movsMes.filter(m => m.tipo === 'ingreso' && !m.subtipo?.includes('devolución') && m.subtipo !== 'devolución_cat');
+                let gasTotal = 0, gasCat = 0, gasImp = 0, gasHuc = 0, gasFon = 0, devCat = 0;
+                movsMes.forEach(m => {
+                    if (m.tipo === 'ingreso' && m.subtipo === 'devolución_cat') devCat += Number(m.importe) || 0;
+                    else if (m.tipo === 'gasto' && !['fondo', 'hucha', 'reubicacion'].includes(m.subtipo)) {
+                        const imp = Number(m.importe) || 0; gasTotal += imp;
+                        if (m.categoriaId || m.subtipo?.includes('categor')) gasCat += imp;
+                        else if (m.subtipo === 'imprevisto') gasImp += imp;
+                        else if (m.huchaId || m.subtipo?.includes('hucha')) gasHuc += imp;
+                        else if (m.fondoId || m.subtipo?.includes('fondo')) gasFon += imp;
+                    }
+                });
+                gasCat = Math.max(0, gasCat - devCat);
+                gasTotal = Math.max(0, gasTotal - devCat);
+
+                html = cabeceraPdf(`Informe Mensual — ${mesesLargos[mesActual]} ${anioActual}`) +
+                    `<div class="pdf-section-title">Ingresos del mes</div>` +
+                    (ingresos.map(i => {
+                        const cn = i.conceptosNomina || {};
+                        const irpf = Number(cn.irpfRetenido) || 0, ss = Number(cn.seguridadSocial) || 0, otras = Number(cn.otrasRetenciones) || 0;
+                        return `<div class="pdf-card">
+                            <div style="display:flex;justify-content:space-between;font-weight:700;"><span>${i.concepto || i.subtipo || 'Ingreso'}</span><span style="color:#27AE60;">Neto: ${(Number(i.importe) || 0).toFixed(2)} €</span></div>
+                            <div style="font-size:11px;color:#555;margin-top:4px;">Bruto: ${i.importeBruto != null ? Number(i.importeBruto).toFixed(2) + ' €' : 'N/A'} · IRPF: ${cn.irpfPorcentaje != null ? cn.irpfPorcentaje + '%' : 'N/A'} (${irpf.toFixed(2)} €) · Seg. Social: ${ss.toFixed(2)} € · Otras: ${otras.toFixed(2)} € · Total ret.: ${(irpf + ss + otras).toFixed(2)} €</div>
+                        </div>`;
+                    }).join('') || `<div class="pdf-sub">Sin ingresos registrados este mes.</div>`);
+
+                if (document.getElementById('chk-mes-gas-total').checked) {
+                    html += `<div class="pdf-card" style="background:#FDEDEC;border-color:#F5B7B1;color:#C0392B;font-weight:700;margin-top:14px;">Gasto total del mes: ${gasTotal.toFixed(2)} €</div>`;
+                }
+                if (document.getElementById('chk-mes-gas-desglose').checked) {
+                    html += `<div class="pdf-section-title">Desglose de gastos</div>
+                        <table class="pdf-table"><tr><th>Apartado</th><th class="num">Importe</th></tr>
+                        <tr><td>Categorías</td><td class="num">${gasCat.toFixed(2)} €</td></tr>
+                        <tr><td>Fondos reservados</td><td class="num">${gasFon.toFixed(2)} €</td></tr>
+                        <tr><td>Huchas</td><td class="num">${gasHuc.toFixed(2)} €</td></tr>
+                        <tr><td>Gastos imprevistos</td><td class="num">${gasImp.toFixed(2)} €</td></tr></table>`;
+                }
+            } else if (alcance === 'anio_actual' || alcance === 'meses_especificos') {
+                const indices = alcance === 'anio_actual'
+                    ? [...Array(12).keys()]
+                    : Array.from(document.querySelectorAll('.chk-mes-exp:checked')).map(e => Number(e.value));
+                if (alcance === 'meses_especificos' && indices.length === 0) {
+                    err.textContent = "Selecciona al menos un mes."; err.style.display = 'block'; return;
+                }
+                const docsCerrados = historialMesesDb.filter(
+                  m => Number(m.anio) === anioActual &&
+                       indices.includes(Number(m.mes)) &&
+                       Number(m.mes) !== Number(mesActual)
+              );
+              const docs = [...docsCerrados];
+              if (indices.includes(Number(mesActual))) {
+                  docs.push(construirMesActualEnVivo());
+              }
+              docs.sort((a, b) => Number(a.mes) - Number(b.mes));
+                const verDetalle = document.getElementById('chk-anio-detalle-ingresos').checked;
+                const verBalance = document.getElementById('chk-anio-gastos-balance').checked;
+
+                let sBruto = 0, sIrpf = 0, sOtras = 0, sRet = 0, sNeto = 0, sNetoBal = 0, sGasBal = 0;
+                const filas = docs.map(m => {
+                    const d = calcularMetricasMes(m);
+                    sBruto += d.bruto; sIrpf += d.irpf; sOtras += (d.ss + d.otras); sRet += d.totalRet; sNeto += d.neto;
+                    if (d.gastoValido) { sNetoBal += d.neto; sGasBal += d.gasto; }
+                    const det = verDetalle && d.ingresos.length
+                        ? `<div style="font-size:10px;color:#555;margin-top:4px;">` + d.ingresos.map(i => `• <b>${i.concepto || i.tipo}</b>: Neto ${Number(i.importeNeto ?? i.importe ?? 0).toFixed(2)} € (Bruto: ${i.importeBruto != null ? Number(i.importeBruto).toFixed(2) + ' €' : 'N/A'})`).join('<br>') + `</div>`
+                        : '';
+                    return `<tr>
+                       <td><b>${mesesLargos[d.mes]}</b>${m.esMesEnCurso ? ' <span style="font-size:10px;color:#27AE60;font-weight:700;">(En curso)</span>' : ''}${det}</td>
+                        <td class="num">${d.irpf.toFixed(2)} €</td>
+                        <td class="num">${(d.ss + d.otras).toFixed(2)} €</td>
+                        <td class="num">${d.totalRet.toFixed(2)} €</td>
+                        <td class="num" style="color:#27AE60;font-weight:700;">${d.neto.toFixed(2)} €</td>
+                        ${verBalance ? `<td class="num">${d.gastoValido ? d.gasto.toFixed(2) + ' €' : 'N/A'}</td>` : ''}
+                    </tr>`;
+                }).join('');
+
+                html = cabeceraPdf(alcance === 'anio_actual' ? `Informe Anual ${anioActual}` : `Informe Parcial ${anioActual}`) +
+                    `<table class="pdf-table"><tr><th>Mes</th><th class="num">IRPF</th><th class="num">Otras ret.</th><th class="num">Total ret.</th><th class="num">Neto</th>${verBalance ? '<th class="num">Gastos</th>' : ''}</tr>${filas}</table>
+                    <div class="pdf-summary-grid">
+                        <div>Bruto total: <b>${sBruto.toFixed(2)} €</b></div>
+                        <div>IRPF retenido: <b>${sIrpf.toFixed(2)} €</b></div>
+                        <div>Otras retenciones: <b>${sOtras.toFixed(2)} €</b></div>
+                        <div>Total retenido: <b>${sRet.toFixed(2)} €</b></div>
+                        <div>Neto total: <b style="color:#27AE60;">${sNeto.toFixed(2)} €</b></div>
+                        ${verBalance ? `<div>Balance (meses con gasto): <b>${(sNetoBal - sGasBal).toFixed(2)} €</b></div>` : ''}
+                    </div>`;
+            } else {
+                const anos = Array.from(document.querySelectorAll('.chk-anio-exp:checked')).map(e => Number(e.value));
+                if (anos.length === 0) { err.textContent = "Selecciona al menos un año."; err.style.display = 'block'; return; }
+                const docs = historialAniosDb.filter(a => anos.includes(Number(a.anio))).sort((a, b) => b.anio - a.anio);
+                html = cabeceraPdf("Resumen Histórico de Otros Años") + docs.map(a => {
+                    const bruto = Number(a[`brutos_${a.anio}`] ?? a.ingresoNominaBruto ?? 0);
+                    const irpf = Number(a[`retencion_${a.anio}`] ?? a.retencionIRPF ?? 0);
+                    const ss = Number(a.retencionSS ?? 0);
+                    const otras = Number(a.otrasRetenciones ?? 0);
+                    const neto = Number(a[`netos_${a.anio}`] ?? a.ingresoNetoTotal ?? a.ingresoNominaNeto ?? 0);
+                    return `<div class="pdf-card" style="border-left:5px solid #2C3E50;">
+                        <div style="font-size:16px;font-weight:800;margin-bottom:8px;">Año ${a.anio}</div>
+                        <div class="pdf-summary-grid" style="margin-top:0;background:#FFFFFF;">
+                            <div>Bruto total: <b>${bruto.toFixed(2)} €</b></div>
+                            <div>IRPF retenido: <b>${irpf.toFixed(2)} €</b></div>
+                            <div>Seg. Social: <b>${ss.toFixed(2)} €</b></div>
+                            <div>Otras retenciones: <b>${otras.toFixed(2)} €</b></div>
+                            <div>Total retenido: <b>${(irpf + ss + otras).toFixed(2)} €</b></div>
+                            <div>Neto total: <b style="color:#27AE60;">${neto.toFixed(2)} €</b></div>
+                        </div>
+                    </div>`;
+                }).join('');
+            }
+
+            btn.disabled = true; btn.textContent = "Generando PDF...";
+            const target = document.getElementById('pdf-plantilla-export');
+            target.innerHTML = html;
+            try {
+                await html2pdf().set({
+                    margin: [10, 10, 10, 10],
+                    filename: `BudgetFlow_${alcance}_${anioActual}.pdf`,
+                    image: { type: "jpeg", quality: 0.96 },
+                    html2canvas: { scale: 2, useCORS: true },
+                    jsPDF: { unit: "mm", format: "a4", orientation: "portrait" }
+                }).from(target).save();
+            } finally {
+                btn.disabled = false; btn.textContent = "Generar y descargar PDF";
+            }
+        };
+    </script>
+</body>
+</html>
