@@ -494,24 +494,57 @@
                 gasTotal = Math.max(0, gasTotal - ajusteCat);
             }
 
-            document.getElementById('ing-total-neto').textContent = ingNetoTotal.toFixed(2) + "€";
-            document.getElementById('ing-neto-oficial').textContent = ingNetoOficial.toFixed(2) + "€";
-            document.getElementById('ing-neto-puntual').textContent = ingNetoPuntual.toFixed(2) + "€";
-            document.getElementById('ing-bruto-total').textContent = ingBrutoTotal.toFixed(2) + "€";
-            document.getElementById('ing-irpf').textContent = irpfTotal.toFixed(2) + "€";
-            document.getElementById('ing-ss').textContent = ssTotal.toFixed(2) + "€";
-            document.getElementById('ing-otras').textContent = otrasTotal.toFixed(2) + "€";
-
-            document.getElementById('gas-total').textContent = gasTotal.toFixed(2) + "€";
-            document.getElementById('gas-cat').textContent = gasCat.toFixed(2) + "€";
-            document.getElementById('gas-imp').textContent = gasImp.toFixed(2) + "€";
-            document.getElementById('gas-huc').textContent = gasHuc.toFixed(2) + "€";
-            document.getElementById('gas-fon').textContent = gasFon.toFixed(2) + "€";
             const totalOtrasMes = ssTotal + otrasTotal;
-            const totalRetMes = irpfTotal + totalOtrasMes;
-            document.getElementById('gas-otras-ret').textContent = totalOtrasMes.toFixed(2) + "€";
-            document.getElementById('gas-total-ret').textContent = totalRetMes.toFixed(2) + "€";
-        }
+          const totalRetMes = irpfTotal + totalOtrasMes;
+
+          document.getElementById('ing-bruto-total').textContent = ingBrutoTotal.toFixed(2) + "€";
+          document.getElementById('ing-irpf').textContent = irpfTotal.toFixed(2) + "€";
+          document.getElementById('ing-ss').textContent = ssTotal.toFixed(2) + "€";
+          document.getElementById('ing-otras').textContent = otrasTotal.toFixed(2) + "€";
+          document.getElementById('ing-total-ret').textContent = totalRetMes.toFixed(2) + "€";
+          document.getElementById('ing-total-neto').textContent = ingNetoTotal.toFixed(2) + "€";
+
+          const contCards = document.getElementById('lista-ingresos-mes-cards');
+          if (contCards) {
+              if (movsIngresosMes.length === 0) {
+                  contCards.innerHTML = `<div style="text-align:center; color:#7F8C8D; font-size:12px; padding:8px;">No hay ingresos registrados este mes.</div>`;
+              } else {
+                  contCards.innerHTML = movsIngresosMes.map(m => {
+                      const neto = Number(m.importe) || 0;
+                      const cn = m.conceptosNomina || {};
+                      const tieneNomina = Boolean(m.conceptosNomina) || m.importeBruto != null;
+                      const bruto = tieneNomina ? (Number(m.importeBruto ?? neto) || 0) : null;
+                      const irpfPct = cn.irpfPorcentaje != null ? `${Number(cn.irpfPorcentaje)}%` : "N/A";
+                      const irpfRet = Number(cn.irpfRetenido) || 0;
+                      const ssRet = Number(cn.seguridadSocial) || 0;
+                      const otrasRet = Number(cn.otrasRetenciones) || 0;
+                      const totalRet = irpfRet + ssRet + otrasRet;
+
+                      return `
+                      <div class="temp-ing-item" style="flex-direction:column; align-items:flex-start; gap:4px; background:#F8F9F9;">
+                          <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+                              <b>${m.concepto || m.subtipo || "Ingreso"}</b>
+                              <span style="color:var(--color-disponibles); font-weight:bold;">Neto: ${neto.toFixed(2)}€</span>
+                          </div>
+                          <div style="font-size:11px; color:#555; display:flex; flex-wrap:wrap; gap:8px;">
+                              <span>Bruto: ${bruto !== null ? bruto.toFixed(2) + '€' : 'N/A'}</span>
+                              <span>IRPF: ${irpfPct}</span>
+                              <span>IRPF retenido: ${irpfRet.toFixed(2)}€</span>
+                              <span>Seg. Social: ${ssRet.toFixed(2)}€</span>
+                              <span>Otras ret.: ${otrasRet.toFixed(2)}€</span>
+                              <span>Total retenido: ${totalRet.toFixed(2)}€</span>
+                          </div>
+                      </div>`;
+                  }).join('');
+              }
+          }
+
+          document.getElementById('gas-total').textContent = gasTotal.toFixed(2) + "€";
+          document.getElementById('gas-cat').textContent = gasCat.toFixed(2) + "€";
+          document.getElementById('gas-imp').textContent = gasImp.toFixed(2) + "€";
+          document.getElementById('gas-huc').textContent = gasHuc.toFixed(2) + "€";
+          document.getElementById('gas-fon').textContent = gasFon.toFixed(2) + "€";
+      }
 
         // --- LÓGICA MODAL HISTORIAL ANUAL ---
         window.abrirHistorialAnual = function() {
