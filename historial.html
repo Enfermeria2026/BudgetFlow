@@ -386,8 +386,10 @@
         document.getElementById('txt-ano-actual').textContent = anioActual;
 
         let uidActual = null;
-        let historialMesesDb = []; // Simula la lectura de meses cerrados en Firebase
-        let historialAniosDb = []; // Simula la lectura de años cerrados en Firebase
+   let anioInicioCuenta = null;
+   let mesInicioCuenta = null;
+   let historialMesesDb = []; // Simula la lectura de meses cerrados en Firebase
+   let historialAniosDb = []; // Simula la lectura de años cerrados en Firebase
 
         window.toggleMenu = function() { const sb = document.getElementById('sidebar'); const ov = document.getElementById('sidebar-overlay'); if(sb.classList.contains('open')){ sb.classList.remove('open'); ov.style.display = 'none'; } else{ sb.classList.add('open'); ov.style.display = 'block'; } };
         window.cerrarSesion = function() { signOut(auth).then(() => { window.location.href = 'index.html'; }); };
@@ -405,8 +407,8 @@
                 historialMesesDb = [];
                 historialAniosDb = [];
 
-               let anioInicioCuenta = null;
-              let mesInicioCuenta = null;
+            anioInicioCuenta = null;
+            mesInicioCuenta = null;
 
               const userSnap = await getDoc(doc(db, "usuarios", uidActual));
               if (userSnap.exists()) {
