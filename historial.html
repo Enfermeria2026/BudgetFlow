@@ -156,25 +156,31 @@
 
     <main class="page-content">
         
-        <!-- BLOQUE INGRESOS DEL MES -->
-        <div class="summary-row highlight" style="border-color: var(--color-totales); font-size: 16px;">
-              <span style="display:flex; align-items:center; gap:5px;">Ingresos Brutos totales <span class="info-icon" onclick="abrirInfo('info-bruto')">i</span></span>
-              <span id="ing-bruto-total">0.00€</span>
-          </div>
-          <div class="summary-row sub"><span>IRPF retenido:</span> <b id="ing-irpf">0.00€</b></div>
-          <div class="summary-row sub"><span>Retenciones Seg. Social:</span> <b id="ing-ss">0.00€</b></div>
-          <div class="summary-row sub"><span>Otras Retenciones:</span> <b id="ing-otras">0.00€</b></div>
-          <div class="summary-row sub"><span>Total Retenido:</span> <b id="ing-total-ret">0.00€</b></div>
+       <!-- BLOQUE INGRESOS DEL MES -->
+        <div class="summary-card">
+            <div class="summary-header" style="color: var(--color-disponibles);">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+                Ingresos del Mes
+            </div>
 
-          <div class="divider"></div>
+            <div class="summary-row highlight" style="border-color: var(--color-totales); font-size: 16px;">
+                <span style="display:flex; align-items:center; gap:5px;">Ingresos Brutos totales <span class="info-icon" onclick="abrirInfo('info-bruto')">i</span></span>
+                <span id="ing-bruto-total">0.00€</span>
+            </div>
+            <div class="summary-row sub"><span>IRPF retenido:</span> <b id="ing-irpf">0.00€</b></div>
+            <div class="summary-row sub"><span>Retenciones Seg. Social:</span> <b id="ing-ss">0.00€</b></div>
+            <div class="summary-row sub"><span>Otras Retenciones:</span> <b id="ing-otras">0.00€</b></div>
+            <div class="summary-row sub"><span>Total Retenido:</span> <b id="ing-total-ret">0.00€</b></div>
 
-          <div class="summary-row main">
-              <span style="display:flex; align-items:center; gap:5px;">Ingresos netos totales <span class="info-icon" onclick="abrirInfo('info-ingresos-totales')">i</span></span>
-              <span style="color:var(--color-disponibles);" id="ing-total-neto">0.00€</span>
-          </div>
+            <div class="divider"></div>
 
-          <div id="lista-ingresos-mes-cards" style="display:flex; flex-direction:column; gap:8px; margin-top:4px;"></div>
+            <div class="summary-row main">
+                <span style="display:flex; align-items:center; gap:5px;">Ingresos netos totales <span class="info-icon" onclick="abrirInfo('info-ingresos-totales')">i</span></span>
+                <span style="color:var(--color-disponibles);" id="ing-total-neto">0.00€</span>
+            </div>
 
+            <div id="lista-ingresos-mes-cards" style="display:flex; flex-direction:column; gap:8px; margin-top:4px;"></div>
+        </div>
         <!-- BLOQUE GASTOS DEL MES -->
         <div class="summary-card">
             <div class="summary-header" style="color: var(--color-retenidos);">
@@ -522,7 +528,7 @@
                       const totalRet = irpfRet + ssRet + otrasRet;
 
                       return `
-                      <div class="temp-ing-item" style="flex-direction:column; align-items:flex-start; gap:4px; background:#F8F9F9;">
+                      <div class="temp-ing-item" style="flex-direction:column; align-items:flex-start; gap:4px; background:#FFFFFF;">
                           <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
                               <b>${m.concepto || m.subtipo || "Ingreso"}</b>
                               <span style="color:var(--color-disponibles); font-weight:bold;">Neto: ${neto.toFixed(2)}€</span>
