@@ -271,7 +271,7 @@
         <div class="modal-content" style="border-top: 5px solid var(--color-disponibles);">
             <h3 class="modal-title">Añadir datos de otro mes (<span id="lbl-anio-meses"></span>)</h3>
             <p style="font-size:13px; color:#555; margin:0; text-align:center;">
-                En <b style="color:var(--color-disponibles);">rojo</b> los meses sin datos registrados (excepto el mes actual). En <b>verde</b> los meses con datos registrados. En <b>gris</b> los meses no disponibles para editar, bien por ser el mes actual o un mes ya cerrado.
+                En <b style="color:var(--color-retenidos);">rojo</b> los meses previos a la apertura de tu cuenta sin datos registrados; en <b style="color:var(--color-disponibles);">verde</b> los meses con datos ya registrados (clicables para ver o editar); en <b>gris</b> los no editables (mes actual, mes posterior, mes cerrado...).
             </p>
             <div class="meses-grid" id="grid-meses-anio"></div>
             <button class="btn-confirm" style="background:#BDC3C7; color:var(--text-main);" onclick="cerrarModal('modal-selector-mes')">Cerrar</button>
