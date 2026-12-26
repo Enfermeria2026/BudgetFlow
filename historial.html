@@ -384,6 +384,7 @@
    let mesInicioCuenta = null;
    let historialMesesDb = []; // Simula la lectura de meses cerrados en Firebase
    let historialAniosDb = []; // Simula la lectura de años cerrados en Firebase
+        let movimientosActualesDb = [];
 
         window.toggleMenu = function() { const sb = document.getElementById('sidebar'); const ov = document.getElementById('sidebar-overlay'); if(sb.classList.contains('open')){ sb.classList.remove('open'); ov.style.display = 'none'; } else{ sb.classList.add('open'); ov.style.display = 'block'; } };
         window.cerrarSesion = function() { signOut(auth).then(() => { window.location.href = 'index.html'; }); };
@@ -439,9 +440,10 @@
 
                 // 1. Movimientos para calcular el mes activo "en vivo"
                 const movs = [];
-                const qsMovs = await getDocs(collection(db, "usuarios", uidActual, "movimientos"));
-                qsMovs.forEach((docSnap) => { movs.push({ id: docSnap.id, ...docSnap.data() }); });
-                calcularMesEnVivo(movs);
+              const qsMovs = await getDocs(collection(db, "usuarios", uidActual, "movimientos"));
+              qsMovs.forEach((docSnap) => { movs.push({ id: docSnap.id, ...docSnap.data() }); });
+              movimientosActualesDb = movs;
+              calcularMesEnVivo(movs);
 
                 // 2. Meses cerrados en historial_mensual
                 const qsMeses = await getDocs(collection(db, "usuarios", uidActual, "historial_mensual"));
@@ -575,23 +577,63 @@
         };
 
         function renderizarMesesAnoActual() {
-            const mesesCerrados = historialMesesDb.filter(m => m.anio === anioActual);
-            const container = document.getElementById('hist-lista-meses');
-            const boxTotal = document.getElementById('hist-total-anual-box');
-            
-            if (mesesCerrados.length === 0) {
-                container.innerHTML = `<div style="text-align:center; color:#7F8C8D; font-size:14px; padding:20px;">Aún no hay meses cerrados en este año.<br>La información aparecerá aquí cuando pulses 'Finalizar mes' en el Dashboard.</div>`;
-                boxTotal.style.display = 'none';
-                return;
-            }
+            const mesesCerrados = historialMesesDb.filter(m => Number(m.anio) === Number(anioActual));
+          const container = document.getElementById('hist-lista-meses');
+          const boxTotal = document.getElementById('hist-total-anual-box');
 
-            mesesCerrados.sort((a, b) => Number(a.mes) - Number(b.mes));
+          // Construir tarjeta sintética del mes actual a partir de movimientosActualesDb
+          const movsMesActual = movimientosActualesDb.filter(m =>
+              new Date(m.fecha).getMonth() === Number(mesActual) &&
+              new Date(m.fecha).getFullYear() === Number(anioActual)
+          );
+          const ingresosActuales = movsMesActual
+              .filter(m => m.tipo === 'ingreso' && !m.subtipo?.includes('devolución') && m.subtipo !== 'devolución_cat')
+              .map(m => ({
+                  concepto: m.concepto || m.subtipo || "Ingreso",
+                  tipo: m.subtipo || "Ingreso",
+                  importeNeto: Number(m.importe) || 0,
+                  importeBruto: m.importeBruto != null ? Number(m.importeBruto) : null,
+                  irpfPorcentaje: m.conceptosNomina?.irpfPorcentaje ?? null,
+                  irpfRetenido: m.conceptosNomina?.irpfRetenido ?? null,
+                  segSocial: m.conceptosNomina?.seguridadSocial ?? 0,
+                  otrasRetenciones: m.conceptosNomina?.otrasRetenciones ?? 0
+              }));
+
+          let gastoActualEnVivo = 0;
+          let devCatActual = 0;
+          movsMesActual.forEach(m => {
+              if (m.tipo === 'ingreso' && m.subtipo === 'devolución_cat') {
+                  devCatActual += Number(m.importe) || 0;
+              } else if (m.tipo === 'gasto' && !['fondo', 'hucha', 'reubicacion'].includes(m.subtipo)) {
+                  gastoActualEnVivo += Number(m.importe) || 0;
+              }
+          });
+          gastoActualEnVivo = Math.max(0, gastoActualEnVivo - devCatActual);
+
+          const mesActualObj = {
+              mes: Number(mesActual),
+              anio: Number(anioActual),
+              ingresos: ingresosActuales,
+              gastoTotal: gastoActualEnVivo,
+              esMesEnCurso: true
+          };
+
+          const mesesParaMostrar = [
+              ...mesesCerrados.filter(m => Number(m.mes) !== Number(mesActual)),
+              mesActualObj
+          ].sort((a, b) => Number(a.mes) - Number(b.mes));
+
+          if (mesesParaMostrar.length === 0) {
+              container.innerHTML = `<div style="text-align:center; color:#7F8C8D; font-size:14px; padding:20px;">Aún no hay meses cerrados en este año.<br>La información aparecerá aquí cuando pulses 'Finalizar mes' en el Dashboard.</div>`;
+              boxTotal.style.display = 'none';
+              return;
+          }
 
             let html = "";
             let tIngNeto = 0, tGas = 0, tNomBru = 0, tIrpf = 0, tOtrasRet = 0, tRetTotal = 0;
             let hayDatoBruto = false, hayDatoIrpf = false, hayDatoOtras = false;
 
-            mesesCerrados.forEach(m => {
+            mesesParaMostrar.forEach(m => {
                 const ingresosArr = Array.isArray(m.ingresos) ? m.ingresos : [];
                 let sumNetoIng = 0, sumBrutoIng = 0, sumIrpfIng = 0, sumOtrasIng = 0;
                 let tieneBrutoIng = false, tieneIrpfIng = false, tieneOtrasIng = false;
@@ -657,7 +699,7 @@
 
                 html += `
                 <div class="hist-card">
-                    <div class="hist-card-title">${mesesLargos[m.mes]} ${m.anio}</div>
+                    <div class="hist-card-title">${mesesLargos[m.mes]} ${m.anio}${m.esMesEnCurso ? ' <span style="font-size:11px; color:var(--color-disponibles); font-weight:bold;">(En curso)</span>' : ''}</div>
                     <div style="display:flex; flex-direction:column; gap:6px; margin-bottom:6px;">${tarjetasIngresos}</div>
                     <div style="height:1px; background:#e0e0e0; margin:3px 0;"></div>
                     <div class="hist-row"><span>Total Bruto:</span> <b>${tieneBrutoMes ? bruMes.toFixed(2) + '€' : 'Sin datos'}</b></div>
