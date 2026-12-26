@@ -169,7 +169,17 @@
         .field-wrapper { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; min-width: 0; }
         label { font-size: 13px; font-weight: bold; color: var(--text-main); }
         input, select { padding: 15px; border: 1px solid #D5D8DC; border-radius: 8px; font-size: 15px; outline: none; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; background-color: #FFFFFF; }
-        input[type="date"] { -webkit-appearance: none; appearance: none; min-height: 51px; }
+        .field-wrapper { width: 100%; }
+        input[type="date"] {
+            -webkit-appearance: none;
+            appearance: none;
+            display: block;
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
+            min-height: 51px;
+            line-height: normal;
+        }
         
         .btn-row { display: flex; gap: 10px; margin-top: 20px; }
         .btn-cancel { flex: 1; padding: 15px; border: 2px solid var(--text-main); background: transparent; border-radius: 8px; font-weight: bold; cursor: pointer; color: var(--text-main); }
