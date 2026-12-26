@@ -257,9 +257,6 @@
                     <div class="hist-total-row"><span>Total Otras Retenciones:</span> <b id="ht-otras-ret">0.00€</b></div>
                     <div class="hist-total-row"><span>Total Retenido:</span> <b id="ht-total-ret">0.00€</b></div>
                     <div class="hist-total-row"><span>Total Neto:</span> <b id="ht-ing-neto">0.00€</b></div>
-                    <div class="hist-total-row"><span>Gasto total:</span> <b id="ht-gas-total">0.00€</b></div>
-                    <div style="height:1px; background:rgba(255,255,255,0.2); margin:5px 0;"></div>
-                    <div class="hist-total-row"><span>Balance final:</span> <b id="ht-balance">0.00€</b></div>
                 </div>
             </div>
 
@@ -644,19 +641,13 @@
                 </div>`;
             });
 
-            const balanceAnual = tIngNeto - tGas;
-            const elBalance = document.getElementById('ht-balance');
-
             container.innerHTML = html;
-            boxTotal.style.display = 'flex';
-            document.getElementById('ht-nom-bruto').textContent = hayDatoBruto ? `${tNomBru.toFixed(2)}€` : "Sin datos";
-            document.getElementById('ht-irpf').textContent = hayDatoIrpf ? `${tIrpf.toFixed(2)}€` : "Sin datos";
-            document.getElementById('ht-otras-ret').textContent = hayDatoOtras ? `${tOtrasRet.toFixed(2)}€` : "Sin datos";
-            document.getElementById('ht-total-ret').textContent = `${tRetTotal.toFixed(2)}€`;
-            document.getElementById('ht-ing-neto').textContent = `${tIngNeto.toFixed(2)}€`;
-            document.getElementById('ht-gas-total').textContent = `${tGas.toFixed(2)}€`;
-            elBalance.textContent = `${balanceAnual.toFixed(2)}€`;
-            elBalance.style.color = balanceAnual < 0 ? '#FF6B6B' : '#2ECC71';
+          boxTotal.style.display = 'flex';
+          document.getElementById('ht-nom-bruto').textContent = hayDatoBruto ? `${tNomBru.toFixed(2)}€` : "Sin datos";
+          document.getElementById('ht-irpf').textContent = hayDatoIrpf ? `${tIrpf.toFixed(2)}€` : "Sin datos";
+          document.getElementById('ht-otras-ret').textContent = hayDatoOtras ? `${tOtrasRet.toFixed(2)}€` : "Sin datos";
+          document.getElementById('ht-total-ret').textContent = `${tRetTotal.toFixed(2)}€`;
+          document.getElementById('ht-ing-neto').textContent = `${tIngNeto.toFixed(2)}€`;
         }
 
         function renderizarOtrosAnos() {
