@@ -195,6 +195,9 @@
             <div class="summary-row sub"><span>Gastos Imprevistos:</span> <b id="gas-imp">0.00€</b></div>
             <div class="summary-row sub"><span>Gastos de Huchas:</span> <b id="gas-huc">0.00€</b></div>
             <div class="summary-row sub"><span>Gastos de Fondos:</span> <b id="gas-fon">0.00€</b></div>
+            <div class="divider"></div>
+              <div class="summary-row sub"><span>Otras Retenciones:</span> <b id="gas-otras-ret">0.00€</b></div>
+              <div class="summary-row sub"><span>Total Retenido:</span> <b id="gas-total-ret">0.00€</b></div>
         </div>
 
        <button class="btn-anual" onclick="abrirHistorialAnual()">Ver historial anual</button>
@@ -324,34 +327,37 @@
                 <input type="number" id="mp-importe" placeholder="0.00" min="0.01" step="0.01">
             </div>
 
-            <div class="field-group">
-                <label>Importe bruto (Opcional)</label>
-                <input type="number" id="mp-bruto" placeholder="0.00" min="0.01" step="0.01">
-            </div>
-
             <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:bold; cursor:pointer; margin-top:4px;">
-                <input type="checkbox" id="mp-check-nomina" style="width:18px; height:18px;" onchange="document.getElementById('mp-bloque-nomina').style.display = this.checked ? 'flex' : 'none';">
-                Rellenar conceptos de nómina
-            </label>
+              <input type="checkbox" id="mp-check-nomina" style="width:18px; height:18px;" onchange="toggleBloqueNominaMesPasado()">
+              Rellenar conceptos de nómina
+          </label>
 
-            <div id="mp-bloque-nomina" style="display:none; flex-direction:column; gap:10px; padding:12px; background:#F8F9F9; border-radius:8px; border:1px solid #E5E7E9;">
-                <div class="field-group">
-                    <label>% IRPF aplicado</label>
-                    <input type="number" id="mp-irpf-pct" placeholder="Ej: 15" step="0.01">
-                </div>
-                <div class="field-group">
-                    <label>IRPF retenido</label>
-                    <input type="number" id="mp-irpf-eur" placeholder="0.00" step="0.01">
-                </div>
-                <div class="field-group">
-                    <label>Retenciones Seg. Social (Desempleo, Formación, etc.)</label>
-                    <input type="number" id="mp-seg-social" placeholder="0.00" step="0.01">
-                </div>
-                <div class="field-group">
-                    <label>Otras retenciones</label>
-                    <input type="number" id="mp-otras-ret" placeholder="0.00" step="0.01">
-                </div>
-            </div>
+          <div id="mp-bloque-nomina" style="display:none; flex-direction:column; gap:10px; padding:12px; background:#F8F9F9; border-radius:8px; border:1px solid #E5E7E9;">
+              <div class="field-group">
+                  <label>Importe bruto <span style="color:var(--color-retenidos)">*</span></label>
+                  <input type="number" id="mp-bruto" placeholder="0.00" min="0.01" step="0.01" oninput="actualizarRetencionTotalMesPasado()">
+              </div>
+              <div class="field-group">
+                  <label>% IRPF aplicado <span style="color:var(--color-retenidos)">*</span></label>
+                  <input type="number" id="mp-irpf-pct" placeholder="Ej: 15" step="0.01">
+              </div>
+              <div class="field-group">
+                  <label>IRPF retenido <span style="color:var(--color-retenidos)">*</span></label>
+                  <input type="number" id="mp-irpf-eur" placeholder="0.00" step="0.01" oninput="actualizarRetencionTotalMesPasado()">
+              </div>
+              <div class="field-group">
+                  <label>Retenciones Seg. Social (Desempleo, Formación, etc.) <span style="color:var(--color-retenidos)">*</span></label>
+                  <input type="number" id="mp-seg-social" placeholder="0.00" step="0.01" oninput="actualizarRetencionTotalMesPasado()">
+              </div>
+              <div class="field-group">
+                  <label>Otras retenciones <span style="color:var(--color-retenidos)">*</span></label>
+                  <input type="number" id="mp-otras-ret" placeholder="0.00" step="0.01" oninput="actualizarRetencionTotalMesPasado()">
+              </div>
+              <div class="field-group">
+                  <label>Retención total:</label>
+                  <input type="text" id="mp-retencion-total" value="0.00 €" readonly style="font-weight:bold; background:#EEF2F5;">
+              </div>
+          </div>
 
             <p id="err-mp-ingreso" style="color:var(--color-retenidos); font-size:12px; font-weight:bold; display:none; text-align:center; margin:0;"></p>
             <div style="display:flex; gap:10px; margin-top:5px;">
@@ -485,6 +491,10 @@
             document.getElementById('gas-imp').textContent = gasImp.toFixed(2) + "€";
             document.getElementById('gas-huc').textContent = gasHuc.toFixed(2) + "€";
             document.getElementById('gas-fon').textContent = gasFon.toFixed(2) + "€";
+            const totalOtrasMes = ssTotal + otrasTotal;
+            const totalRetMes = irpfTotal + totalOtrasMes;
+            document.getElementById('gas-otras-ret').textContent = totalOtrasMes.toFixed(2) + "€";
+            document.getElementById('gas-total-ret').textContent = totalRetMes.toFixed(2) + "€";
         }
 
         // --- LÓGICA MODAL HISTORIAL ANUAL ---
@@ -696,6 +706,19 @@
             abrirModal('modal-ingresos-mes-pasado');
         };
 
+        window.actualizarRetencionTotalMesPasado = function() {
+          const ir = parseFloat(document.getElementById('mp-irpf-eur').value) || 0;
+          const ss = parseFloat(document.getElementById('mp-seg-social').value) || 0;
+          const otr = parseFloat(document.getElementById('mp-otras-ret').value) || 0;
+          const el = document.getElementById('mp-retencion-total');
+          if (el) el.value = (ir + ss + otr).toFixed(2) + " €";
+      };
+      window.toggleBloqueNominaMesPasado = function() {
+          const ck = document.getElementById('mp-check-nomina').checked;
+          document.getElementById('mp-bloque-nomina').style.display = ck ? 'flex' : 'none';
+          window.actualizarRetencionTotalMesPasado();
+      };
+        
         window.abrirFormIngresoMesPasado = function() {
             document.getElementById('mp-tipo').value = "";
             document.getElementById('mp-concepto').value = "";
@@ -707,6 +730,7 @@
             document.getElementById('mp-irpf-eur').value = "";
             document.getElementById('mp-seg-social').value = "";
             document.getElementById('mp-otras-ret').value = "";
+            document.getElementById('mp-retencion-total').value = "0.00 €";
             document.getElementById('err-mp-ingreso').style.display = 'none';
             abrirModal('modal-form-ingreso-pasado');
         };
@@ -726,22 +750,39 @@
 
             const err = document.getElementById('err-mp-ingreso');
 
-            if (!tipo || !concepto || isNaN(importeNeto) || importeNeto <= 0) {
-                err.textContent = "Por favor, rellena todos los campos obligatorios (*).";
-                err.style.display = 'block';
-                return;
-            }
+            const brutoPctRaw = document.getElementById('mp-irpf-pct').value;
+          const brutoEurRaw = document.getElementById('mp-irpf-eur').value;
+          const segRaw = document.getElementById('mp-seg-social').value;
+          const otrRaw = document.getElementById('mp-otras-ret').value;
 
-           if (checkNomina && importeBruto !== null && !isNaN(importeBruto)) {
-                const totalRetenciones = irpfEur + segSocial + otrasRet;
-                const diferenciaBrutoNeto = importeBruto - importeNeto;
+          if (!tipo || !concepto || isNaN(importeNeto) || importeNeto <= 0) {
+              err.textContent = "Por favor, rellena todos los campos obligatorios (*).";
+              err.style.display = 'block';
+              return;
+          }
 
-                if (Math.abs(totalRetenciones - diferenciaBrutoNeto) > 0.02) {
-                    err.textContent = `Error: La suma de retenciones (${totalRetenciones.toFixed(2)}€) no coincide con Bruto - Neto (${diferenciaBrutoNeto.toFixed(2)}€).`;
-                    err.style.display = 'block';
-                    return;
-                }
-            }
+          if (checkNomina) {
+              if (
+                  brutoRaw === "" || importeBruto === null || isNaN(importeBruto) || importeBruto <= 0 ||
+                  brutoPctRaw === "" || isNaN(irpfPct) ||
+                  brutoEurRaw === "" || isNaN(irpfEur) ||
+                  segRaw === "" || isNaN(segSocial) ||
+                  otrRaw === "" || isNaN(otrasRet)
+              ) {
+                  err.textContent = "Si marcas conceptos de nómina, debes rellenar Bruto, % IRPF, IRPF retenido, Seg. Social y Otras retenciones.";
+                  err.style.display = 'block';
+                  return;
+              }
+
+              const totalRetenciones = irpfEur + segSocial + otrasRet;
+              const diferenciaBrutoNeto = importeBruto - importeNeto;
+
+              if (Math.abs(totalRetenciones - diferenciaBrutoNeto) > 0.02) {
+                  err.textContent = `Error: La retención total (${totalRetenciones.toFixed(2)}€) debe ser igual a Bruto - Neto (${diferenciaBrutoNeto.toFixed(2)}€).`;
+                  err.style.display = 'block';
+                  return;
+              }
+          }
 
             ingresosTemporalesMes.push({
                 tipo,
