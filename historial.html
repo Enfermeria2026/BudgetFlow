@@ -81,6 +81,7 @@
         .mes-btn { padding: 12px 8px; border-radius: 10px; border: none; font-weight: bold; font-size: 13px; cursor: pointer; text-align: center; transition: 0.2s; }
         .mes-btn.disponible { background: var(--color-disponibles); color: white; box-shadow: 0 2px 6px rgba(39,174,96,0.25); }
         .mes-btn.bloqueado { background: #E5E7E9; color: #7F8C8D; cursor: not-allowed; opacity: 0.8; }
+        .mes-btn.sin-datos { background: var(--color-retenidos); color: white; box-shadow: 0 2px 6px rgba(231,76,60,0.25); }
         .temp-ing-item { background: #F8F9F9; border: 1px solid #E5E7E9; border-radius: 8px; padding: 10px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
         .field-group { display: flex; flex-direction: column; gap: 6px; }
         .field-group label { font-size: 12px; font-weight: bold; color: var(--text-main); }
@@ -404,16 +405,41 @@
                 historialMesesDb = [];
                 historialAniosDb = [];
 
-                const userSnap = await getDoc(doc(db, "usuarios", uidActual));
-                if (userSnap.exists()) {
-                    const uData = userSnap.data();
-                    if (uData.periodoActivo && typeof uData.periodoActivo.mes === "number" && typeof uData.periodoActivo.anio === "number") {
-                        mesActual = uData.periodoActivo.mes;
-                        anioActual = uData.periodoActivo.anio;
-                        document.getElementById('header-date').textContent = `${mesesStr[mesActual]} ${anioActual}`;
-                        document.getElementById('txt-ano-actual').textContent = anioActual;
-                    }
-                }
+               let anioInicioCuenta = null;
+              let mesInicioCuenta = null;
+
+              const userSnap = await getDoc(doc(db, "usuarios", uidActual));
+              if (userSnap.exists()) {
+                  const uData = userSnap.data();
+                  if (uData.periodoActivo && typeof uData.periodoActivo.mes === "number" && typeof uData.periodoActivo.anio === "number") {
+                      mesActual = uData.periodoActivo.mes;
+                      anioActual = uData.periodoActivo.anio;
+                      document.getElementById('header-date').textContent = `${mesesStr[mesActual]} ${anioActual}`;
+                      document.getElementById('txt-ano-actual').textContent = anioActual;
+                  }
+
+                  if (uData.periodoInicio && typeof uData.periodoInicio.mes === "number" && typeof uData.periodoInicio.anio === "number") {
+                      anioInicioCuenta = Number(uData.periodoInicio.anio);
+                      mesInicioCuenta = Number(uData.periodoInicio.mes);
+                  } else if (uData.fechaCreacion) {
+                      const fCrea = uData.fechaCreacion?.toDate ? uData.fechaCreacion.toDate() : new Date(uData.fechaCreacion);
+                      if (!isNaN(fCrea)) {
+                          anioInicioCuenta = fCrea.getFullYear();
+                          mesInicioCuenta = fCrea.getMonth();
+                      }
+                  }
+              }
+
+              if (anioInicioCuenta === null || mesInicioCuenta === null) {
+                  const fAuth = auth.currentUser?.metadata?.creationTime ? new Date(auth.currentUser.metadata.creationTime) : null;
+                  if (fAuth && !isNaN(fAuth)) {
+                      anioInicioCuenta = fAuth.getFullYear();
+                      mesInicioCuenta = fAuth.getMonth();
+                  } else {
+                      anioInicioCuenta = anioActual;
+                      mesInicioCuenta = mesActual;
+                  }
+              }
 
                 // 1. Movimientos para calcular el mes activo "en vivo"
                 const movs = [];
@@ -575,9 +601,10 @@
                     }).join('')
                     : `<div style="font-size:12px; color:#7F8C8D;">Sin detalle de ingresos guardado en este cierre.</div>`;
 
-                const netMes = ingresosArr.length > 0 ? sumNetoIng : (Number(m.ingresoNetoTotal) || 0);
-                const gasMes = Number(m.gastoTotal) || 0;
-                const balanceMes = netMes - gasMes;
+               const netMes = ingresosArr.length > 0 ? sumNetoIng : (Number(m.ingresoNetoTotal) || 0);
+              const sinRegistroGastos = (m.gastoTotal === "N/C" || m.gastoTotal === null || m.gastoTotal === undefined);
+              const gasMes = sinRegistroGastos ? 0 : (Number(m.gastoTotal) || 0);
+              const balanceMes = netMes - gasMes;
 
                 const tieneBrutoMes = tieneBrutoIng || (m.ingresoNominaBruto !== null && m.ingresoNominaBruto !== undefined);
                 const tieneIrpfMes = tieneIrpfIng || (m.retencionIRPF !== null && m.retencionIRPF !== undefined);
@@ -590,7 +617,7 @@
                 const retMes = irpfMes + otrasMes;
 
                 tIngNeto += netMes;
-                tGas += gasMes;
+              if (!sinRegistroGastos) tGas += gasMes;
                 if (tieneBrutoMes) tNomBru += bruMes;
                 if (tieneIrpfMes) tIrpf += irpfMes;
                 if (tieneOtrasMes) { tOtrasRet += otrasMes; hayDatoOtras = true; }
@@ -608,8 +635,10 @@
                     <div class="hist-row"><span>Total Otras Retenciones:</span> <b>${tieneOtrasMes ? otrasMes.toFixed(2) + '€' : 'Sin datos'}</b></div>
                     <div class="hist-row"><span>Total Retenido:</span> <b>${retMes.toFixed(2)}€</b></div>
                     <div class="hist-row"><span>Total Neto:</span> <b>${netMes.toFixed(2)}€</b></div>
-                    <div class="hist-row"><span>Gasto Total:</span> <b>${gasMes.toFixed(2)}€</b></div>
-                    <div class="hist-row"><span>Balance final:</span> <b style="color:${colorBalanceMes};">${balanceMes.toFixed(2)}€</b></div>
+                    ${sinRegistroGastos ? '' : `
+                  <div class="hist-row"><span>Gasto Total:</span> <b>${gasMes.toFixed(2)}€</b></div>
+                  <div class="hist-row"><span>Balance final:</span> <b style="color:${colorBalanceMes};">${balanceMes.toFixed(2)}€</b></div>
+                  `}
                 </div>`;
             });
 
@@ -668,43 +697,56 @@
         let ingresosTemporalesMes = [];
 
         window.abrirSelectorMesPasado = function() {
-            document.getElementById('lbl-anio-meses').textContent = anioActual;
-            const grid = document.getElementById('grid-meses-anio');
-            grid.innerHTML = "";
+          document.getElementById('lbl-anio-meses').textContent = anioActual;
+          const grid = document.getElementById('grid-meses-anio');
+          grid.innerHTML = "";
 
-            const mesesRegistradosAnio = new Set(
-                historialMesesDb
-                    .filter(m => m.anio === anioActual)
-                    .map(m => Number(m.mes))
-            );
+          const mapaMeses = new Map(
+              historialMesesDb
+                  .filter(m => Number(m.anio) === Number(anioActual))
+                  .map(m => [Number(m.mes), m])
+          );
 
-            for (let i = 0; i < 12; i++) {
-                const btn = document.createElement('button');
-                btn.textContent = mesesLargos[i];
-                const yaTieneDatos = mesesRegistradosAnio.has(i);
-                const esMesActual = (i === mesActual);
+          const esAnioApertura = (Number(anioActual) === Number(anioInicioCuenta));
 
-                if (yaTieneDatos || esMesActual) {
-                    btn.className = "mes-btn bloqueado";
-                    btn.disabled = true;
-                } else {
-                    btn.className = "mes-btn disponible";
-                    btn.onclick = () => seleccionarMesPasado(i);
-                }
-                grid.appendChild(btn);
-            }
+          for (let i = 0; i < 12; i++) {
+              const btn = document.createElement('button');
+              btn.textContent = mesesLargos[i];
+              const docMes = mapaMeses.get(i);
 
-            abrirModal('modal-selector-mes');
-        };
+              const esMesEditable = esAnioApertura && (i < Number(mesInicioCuenta));
 
-        window.seleccionarMesPasado = function(indiceMes) {
-            mesSeleccionadoIdx = indiceMes;
-            ingresosTemporalesMes = [];
-            document.getElementById('titulo-mes-seleccionado').textContent = `${mesesLargos[indiceMes]} ${anioActual}`;
-            document.getElementById('err-confirmar-mes').style.display = 'none';
-            renderizarListaTemporal();
-            abrirModal('modal-ingresos-mes-pasado');
-        };
+              if (!esMesEditable) {
+                  btn.className = "mes-btn bloqueado";
+                  btn.disabled = true;
+              } else if (docMes) {
+                  btn.className = "mes-btn disponible";
+                  btn.onclick = () => seleccionarMesPasado(i, docMes);
+              } else {
+                  btn.className = "mes-btn sin-datos";
+                  btn.onclick = () => seleccionarMesPasado(i, null);
+              }
+              grid.appendChild(btn);
+          }
+
+          abrirModal('modal-selector-mes');
+      };
+
+        let editandoIngresoIdx = null;
+      let mesEsManualActual = true;
+
+      window.seleccionarMesPasado = function(indiceMes, docExistente = null) {
+          mesSeleccionadoIdx = indiceMes;
+          editandoIngresoIdx = null;
+          mesEsManualActual = docExistente ? (docExistente.esMesManual === true || docExistente.gastoTotal === "N/C") : true;
+          ingresosTemporalesMes = Array.isArray(docExistente?.ingresos)
+              ? JSON.parse(JSON.stringify(docExistente.ingresos))
+              : [];
+          document.getElementById('titulo-mes-seleccionado').textContent = `${mesesLargos[indiceMes]} ${anioActual}`;
+          document.getElementById('err-confirmar-mes').style.display = 'none';
+          renderizarListaTemporal();
+          abrirModal('modal-ingresos-mes-pasado');
+      };
 
         window.actualizarRetencionTotalMesPasado = function() {
           const ir = parseFloat(document.getElementById('mp-irpf-eur').value) || 0;
@@ -720,6 +762,7 @@
       };
         
         window.abrirFormIngresoMesPasado = function() {
+            editandoIngresoIdx = null;
             document.getElementById('mp-tipo').value = "";
             document.getElementById('mp-concepto').value = "";
             document.getElementById('mp-importe').value = "";
@@ -784,41 +827,69 @@
               }
           }
 
-            ingresosTemporalesMes.push({
-                tipo,
-                concepto,
-                importeNeto,
-                importeBruto,
-                irpfPorcentaje: checkNomina ? irpfPct : null,
-                irpfRetenido: checkNomina ? irpfEur : null,
-                irpfEur,
-                segSocial,
-                otrasRetenciones: checkNomina ? otrasRet : null,
-                otrasRet
-            });
+            const nuevoIngreso = {
+              tipo,
+              concepto,
+              importeNeto,
+              importeBruto,
+              irpfPorcentaje: checkNomina ? irpfPct : null,
+              irpfRetenido: checkNomina ? irpfEur : null,
+              irpfEur,
+              segSocial,
+              otrasRetenciones: checkNomina ? otrasRet : null,
+              otrasRet
+          };
+          if (editandoIngresoIdx !== null) {
+              ingresosTemporalesMes[editandoIngresoIdx] = nuevoIngreso;
+              editandoIngresoIdx = null;
+          } else {
+              ingresosTemporalesMes.push(nuevoIngreso);
+          }
 
             renderizarListaTemporal();
             cerrarModal('modal-form-ingreso-pasado');
         };
 
         function renderizarListaTemporal() {
-            const cont = document.getElementById('lista-ingresos-temp');
-            if (ingresosTemporalesMes.length === 0) {
-                cont.innerHTML = "<div style='text-align:center; color:#7F8C8D; font-size:12px; padding:12px;'>Aún no has añadido ingresos a este mes.</div>";
-                return;
-            }
+          const cont = document.getElementById('lista-ingresos-temp');
+          if (ingresosTemporalesMes.length === 0) {
+              cont.innerHTML = "<div style='text-align:center; color:#7F8C8D; font-size:12px; padding:12px;'>Aún no has añadido ingresos a este mes.</div>";
+              return;
+          }
 
-            cont.innerHTML = ingresosTemporalesMes.map((item, idx) => `
-                <div class="temp-ing-item">
-                    <div>
-                        <b>${item.concepto}</b> <span style="color:#7F8C8D; font-size:11px;">(${item.tipo})</span><br>
-                        <span style="color:var(--color-disponibles); font-weight:bold;">Neto: ${item.importeNeto.toFixed(2)}€</span>
-                        ${item.importeBruto !== null ? `<span style="color:#555; font-size:11px;"> | Bruto: ${item.importeBruto.toFixed(2)}€</span>` : ''}
-                    </div>
-                    <button onclick="eliminarIngresoTemporal(${idx})" style="background:none; border:none; color:var(--color-retenidos); font-weight:bold; font-size:16px; cursor:pointer;">×</button>
-                </div>
-            `).join('');
-        }
+          cont.innerHTML = ingresosTemporalesMes.map((item, idx) => `
+              <div class="temp-ing-item">
+                  <div>
+                      <b>${item.concepto}</b> <span style="color:#7F8C8D; font-size:11px;">(${item.tipo})</span><br>
+                      <span style="color:var(--color-disponibles); font-weight:bold;">Neto: ${Number(item.importeNeto).toFixed(2)}€</span>
+                      ${item.importeBruto !== null && item.importeBruto !== undefined ? `<span style="color:#555; font-size:11px;"> | Bruto: ${Number(item.importeBruto).toFixed(2)}€</span>` : ''}
+                  </div>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                      <button onclick="editarIngresoTemporal(${idx})" style="background:none; border:none; color:var(--text-main); font-weight:bold; font-size:12px; cursor:pointer; text-decoration:underline;">Editar</button>
+                      <button onclick="eliminarIngresoTemporal(${idx})" style="background:none; border:none; color:var(--color-retenidos); font-weight:bold; font-size:16px; cursor:pointer;">×</button>
+                  </div>
+              </div>
+          `).join('');
+      }
+
+      window.editarIngresoTemporal = function(idx) {
+          const item = ingresosTemporalesMes[idx];
+          if (!item) return;
+          editandoIngresoIdx = idx;
+          abrirFormIngresoMesPasado();
+          document.getElementById('mp-tipo').value = item.tipo || "";
+          document.getElementById('mp-concepto').value = item.concepto || "";
+          document.getElementById('mp-importe').value = item.importeNeto ?? "";
+          const tieneNomina = item.irpfRetenido != null || item.irpfEur != null || item.segSocial != null || item.otrasRetenciones != null || item.otrasRet != null;
+          document.getElementById('mp-check-nomina').checked = Boolean(tieneNomina);
+          document.getElementById('mp-bloque-nomina').style.display = tieneNomina ? 'flex' : 'none';
+          document.getElementById('mp-bruto').value = item.importeBruto ?? "";
+          document.getElementById('mp-irpf-pct').value = item.irpfPorcentaje ?? "";
+          document.getElementById('mp-irpf-eur').value = item.irpfRetenido ?? item.irpfEur ?? "";
+          document.getElementById('mp-seg-social').value = item.segSocial ?? 0;
+          document.getElementById('mp-otras-ret').value = item.otrasRetenciones ?? item.otrasRet ?? 0;
+          window.actualizarRetencionTotalMesPasado();
+      };
 
         window.eliminarIngresoTemporal = function(idx) {
             ingresosTemporalesMes.splice(idx, 1);
@@ -874,7 +945,8 @@
                 retencionIRPF,
                 retencionSS,
                 otrasRetenciones,
-                gastoTotal: 0
+                gastoTotal: "N/C",
+                esMesManual: true
             };
 
             try {
