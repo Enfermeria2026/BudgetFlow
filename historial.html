@@ -157,29 +157,23 @@
     <main class="page-content">
         
         <!-- BLOQUE INGRESOS DEL MES -->
-        <div class="summary-card">
-            <div class="summary-header" style="color: var(--color-disponibles);">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
-                Ingresos del Mes
-            </div>
-            
-            <div class="summary-row main">
-                <span style="display:flex; align-items:center; gap:5px;">Total Ingresos <span class="info-icon" onclick="abrirInfo('info-ingresos-totales')">i</span></span>
-                <span style="color:var(--color-disponibles);" id="ing-total-neto">0.00€</span>
-            </div>
-            <div class="summary-row sub"><span>Nóminas y Autónomo:</span> <b id="ing-neto-oficial">0.00€</b></div>
-            <div class="summary-row sub"><span>Ingresos Puntuales:</span> <b id="ing-neto-puntual">0.00€</b></div>
-            
-            <div class="divider"></div>
+        <div class="summary-row highlight" style="border-color: var(--color-totales); font-size: 16px;">
+              <span style="display:flex; align-items:center; gap:5px;">Ingresos Brutos totales <span class="info-icon" onclick="abrirInfo('info-bruto')">i</span></span>
+              <span id="ing-bruto-total">0.00€</span>
+          </div>
+          <div class="summary-row sub"><span>IRPF retenido:</span> <b id="ing-irpf">0.00€</b></div>
+          <div class="summary-row sub"><span>Retenciones Seg. Social:</span> <b id="ing-ss">0.00€</b></div>
+          <div class="summary-row sub"><span>Otras Retenciones:</span> <b id="ing-otras">0.00€</b></div>
+          <div class="summary-row sub"><span>Total Retenido:</span> <b id="ing-total-ret">0.00€</b></div>
 
-            <div class="summary-row highlight" style="border-color: var(--color-totales);">
-                <span style="display:flex; align-items:center; gap:5px;">Total BRUTO Nóminas <span class="info-icon" onclick="abrirInfo('info-bruto')">i</span></span>
-                <span id="ing-bruto-total">0.00€</span>
-            </div>
-            <div class="summary-row sub"><span>IRPF Retenido:</span> <b id="ing-irpf">0.00€</b></div>
-            <div class="summary-row sub"><span>Seg. Social:</span> <b id="ing-ss">0.00€</b></div>
-            <div class="summary-row sub"><span>Otras Retenciones:</span> <b id="ing-otras">0.00€</b></div>
-        </div>
+          <div class="divider"></div>
+
+          <div class="summary-row main">
+              <span style="display:flex; align-items:center; gap:5px;">Ingresos netos totales <span class="info-icon" onclick="abrirInfo('info-ingresos-totales')">i</span></span>
+              <span style="color:var(--color-disponibles);" id="ing-total-neto">0.00€</span>
+          </div>
+
+          <div id="lista-ingresos-mes-cards" style="display:flex; flex-direction:column; gap:8px; margin-top:4px;"></div>
 
         <!-- BLOQUE GASTOS DEL MES -->
         <div class="summary-card">
@@ -196,9 +190,6 @@
             <div class="summary-row sub"><span>Gastos Imprevistos:</span> <b id="gas-imp">0.00€</b></div>
             <div class="summary-row sub"><span>Gastos de Huchas:</span> <b id="gas-huc">0.00€</b></div>
             <div class="summary-row sub"><span>Gastos de Fondos:</span> <b id="gas-fon">0.00€</b></div>
-            <div class="divider"></div>
-              <div class="summary-row sub"><span>Otras Retenciones:</span> <b id="gas-otras-ret">0.00€</b></div>
-              <div class="summary-row sub"><span>Total Retenido:</span> <b id="gas-total-ret">0.00€</b></div>
         </div>
 
        <button class="btn-anual" onclick="abrirHistorialAnual()">Ver historial anual</button>
@@ -288,7 +279,7 @@
             <p style="font-size:12px; color:#7F8C8D; margin:0; text-align:center;">
                 Añade uno o varios ingresos para este mes y pulsa confirmar para guardarlo en el historial.
             </p>
-            <button class="btn-otro-mes" style="padding:11px; font-size:13px;" onclick="abrirFormIngresoMesPasado()">+ Añadir nuevo ingreso al mes seleccionado</button>
+            <button class="btn-otro-mes" style="padding:11px; font-size:13px;" onclick="abrirFormIngresoMesPasado(false)">+ Añadir nuevo ingreso al mes seleccionado</button>
             
             <div id="lista-ingresos-temp" style="display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto;"></div>
             
@@ -360,7 +351,7 @@
             <p id="err-mp-ingreso" style="color:var(--color-retenidos); font-size:12px; font-weight:bold; display:none; text-align:center; margin:0;"></p>
             <div style="display:flex; gap:10px; margin-top:5px;">
                 <button class="btn-confirm" style="margin-top:0; background:transparent; border:2px solid var(--text-main); color:var(--text-main);" onclick="cerrarModal('modal-form-ingreso-pasado')">Cancelar</button>
-                <button class="btn-confirm" style="margin-top:0; background:var(--color-disponibles);" onclick="agregarIngresoTemporal()">Añadir</button>
+                <button id="btn-guardar-mp-ingreso" class="btn-confirm" style="margin-top:0; background:var(--color-disponibles);" onclick="agregarIngresoTemporal()">Añadir</button>
             </div>
         </div>
     </div>
@@ -754,8 +745,10 @@
           window.actualizarRetencionTotalMesPasado();
       };
         
-        window.abrirFormIngresoMesPasado = function() {
-            editandoIngresoIdx = null;
+        window.abrirFormIngresoMesPasado = function(esEdicion = false) {
+          if (!esEdicion) editandoIngresoIdx = null;
+          const btn = document.getElementById('btn-guardar-mp-ingreso');
+          if (btn) btn.textContent = esEdicion ? "Guardar cambios" : "Añadir";
             document.getElementById('mp-tipo').value = "";
             document.getElementById('mp-concepto').value = "";
             document.getElementById('mp-importe').value = "";
@@ -840,6 +833,8 @@
           }
 
             renderizarListaTemporal();
+            const btn = document.getElementById('btn-guardar-mp-ingreso');
+          if (btn) btn.textContent = "Añadir";
             cerrarModal('modal-form-ingreso-pasado');
         };
 
@@ -866,10 +861,10 @@
       }
 
       window.editarIngresoTemporal = function(idx) {
-          const item = ingresosTemporalesMes[idx];
-          if (!item) return;
-          editandoIngresoIdx = idx;
-          abrirFormIngresoMesPasado();
+        const item = ingresosTemporalesMes[idx];
+        if (!item) return;
+        abrirFormIngresoMesPasado(true);
+        editandoIngresoIdx = idx;
           document.getElementById('mp-tipo').value = item.tipo || "";
           document.getElementById('mp-concepto').value = item.concepto || "";
           document.getElementById('mp-importe').value = item.importeNeto ?? "";
